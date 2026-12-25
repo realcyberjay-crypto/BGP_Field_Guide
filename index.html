@@ -463,10 +463,22 @@ h1.pt{font-size:30px;margin:8px 0 10px;letter-spacing:-.02em}
 .topo .ln0{stroke:var(--line);stroke-width:3}.topo .ln0.ibgp{stroke:var(--purple,#8b5cf6);stroke-dasharray:6 4}.topo .ln0.down{stroke:var(--red);stroke-dasharray:3 5;opacity:.6}.topo .x{fill:var(--red);font-size:22px;font-weight:700}
 .topo .flow{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 10;animation:fl 1s linear infinite}.topo .flow.out{stroke:#3b82f6;transform:translate(-6px,-3px)}.topo .flow.in{stroke:#22c55e;transform:translate(6px,3px)}.topo .vip{fill-opacity:1}
 @keyframes fl{to{stroke-dashoffset:-20}}@media(prefers-reduced-motion:reduce){.topo .flow{animation:none}}
-.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:13.5px;color:var(--mute)}.lg{display:inline-block;width:26px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}.lg.out{background:#3b82f6}.lg.in{background:#22c55e}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:13.5px;color:var(--mute)}.lg{display:inline-block;width:26px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}.lg.out{background:#3b82f6}.lg.in{background:#22c55e}.lg.dc{background:#f97316}.lg.saas{background:#ec4899}.lg.ib{background:#8b5cf6;height:3px}
+.topo .flow.dc{stroke:#f97316;transform:translate(6px,3px)}.topo .flow.saas{stroke:#ec4899;transform:translate(-2px,8px)}.topo .flow.saas2{stroke:#ec4899;transform:translate(-8px,-2px)}.topo .saasn rect{fill:color-mix(in srgb,#ec4899 12%,var(--panel));stroke:#ec4899}
 .quiz .q{padding:10px 0;border-top:1px solid var(--line2,var(--line))}.quiz .q:first-child{border-top:0}.quiz label{display:block;padding:5px 0;cursor:pointer}.quiz .qx{font-size:14px;color:var(--mute);margin:4px 0 0}.quiz .qr{font-weight:650;margin:6px 0 0}
 .btnl{display:inline-block;padding:9px 16px;border-radius:999px;background:var(--accent);color:#fff!important;text-decoration:none;font-weight:600}
 .card a{color:var(--accent)}
+.tcard{padding:18px 18px 16px}.thead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.thead h2{flex:1}.thead .ttabs{margin:0}
+.tscroll{overflow-x:auto;margin-top:8px}.tmap{display:block;width:100%;min-width:720px;height:auto;font:12.5px var(--sans)}
+.tmap text{fill:var(--ink)}.tmap .tnt{font-size:15px;font-weight:750}.tmap .ts{fill:var(--mute);font-size:11px}.tmap .ti{font:11.5px var(--mono);fill:var(--ink2,var(--ink))}.tmap .tb{fill:var(--accent);font-size:11.5px}.tmap .tbad{fill:var(--red)}.tmap .tl{font:600 11.5px var(--mono)}.tmap .tx{fill:var(--red);font-size:13px}.tmap .tw{fill:#fff;font-size:15px}.tmap .tw2{fill:#fff;opacity:.85;font-size:11px}
+.tnode{cursor:pointer}.lpill{pointer-events:none}.tnode:hover>rect:first-of-type{stroke-width:2.6}.tnode.off{opacity:.8}.tnode.sel>rect:first-of-type{stroke:var(--amber)}
+.flw{stroke:#fff!important;stroke-dasharray:.1 30;stroke-linecap:round;stroke-width:4px;stroke-opacity:.95;animation:tflow 1.6s linear infinite;pointer-events:none}@keyframes tflow{to{stroke-dashoffset:-30.1}}
+.enter .dr{stroke-dasharray:1;stroke-dashoffset:1;animation:tdraw 1s cubic-bezier(.2,.7,.2,1) forwards}.enter .fl{animation-delay:.25s}@keyframes tdraw{to{stroke-dashoffset:0}}
+.enter .nd{animation:tnin .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*35ms)}@keyframes tnin{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.flw{display:none}.enter .dr,.enter .nd{animation:none;stroke-dasharray:none}}
+.lg.dash{background:none!important;border-top:3px dashed;height:0}
+.tpanel{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--panel2) 60%,transparent);animation:tnin .3s both}.tph{display:flex;align-items:center;gap:10px;margin-bottom:6px}.tph b{font-size:15px}.tph .note{flex:1}.xbtn{min-height:28px;padding:0 10px;border-radius:999px}
+pre.mini{margin:6px 0 0;padding:12px 14px;border-radius:10px;background:light-dark(#0f172a,#0b1220);color:#e2e8f0;font:12.3px/1.5 var(--mono);overflow:auto;white-space:pre}
 .foot{margin:40px 0 20px;color:var(--mute);font-size:13px;text-align:center}
 </style>
 </head>
@@ -474,12 +486,55 @@ h1.pt{font-size:30px;margin:8px 0 10px;letter-spacing:-.02em}
 <header class="gtop"><div class="gbrand" title="BGP Field Guide"><i>BGP</i><div>BGP Field Guide<small>CyberJay Field Notes · offline</small></div></div><span style="flex:1"></span><button id="gtheme" class="gbtn" title="Switch theme" aria-label="Switch theme"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button></header>
 <div class="shell"><nav class="wside" id="nav" aria-label="Chapters"></nav><div class="wmain"><div class="wrapx"><div id="main"></div><p class="foot">BGP Field Guide · part of CyberJay Field Notes · documentation addresses and AS numbers (RFC 5737 / RFC 5398) · works offline</p></div></div></div>
 <script>
+/* ================= fluid topology engine (FortiGate Health style) ================= */
+const TOPO={};/* per-diagram state: {mode, sel} */
+const FCOL={out:'#3b82f6',in:'#22c55e',dc:'#f97316',saas:'#ec4899',bk:'#a855f7'};
+const KC={router:'accent',isp:'indigo',lan:'teal',host:'slate',saas:'pink',core:'violet',fw:'red',cloudsvc:'blue'};
+const svgTx=(x,y,t,c='',w=600,a='')=>`<text x="${x}" y="${y}" class="${c}" font-weight="${w}"${a?` text-anchor="${a}"`:''}>${esc(t)}</text>`;
+function anchor(A,B,f){const ax=A.x+A.w/2,ay=A.y+A.h/2,bx=B.x+B.w/2,by=B.y+B.h/2,dx=bx-ax,dy=by-ay;
+  if(f==='v'||(f!=='h'&&Math.abs(dy)>Math.abs(dx)*0.55))return dy>0?[[ax,A.y+A.h],[bx,B.y],'v']:[[ax,A.y],[bx,B.y+B.h],'v'];
+  return dx>0?[[A.x+A.w,ay],[B.x,by],'h']:[[A.x,ay],[B.x+B.w,by],'h']}
+function bez(A,B,f){const[[x1,y1],[x2,y2],o]=anchor(A,B,f);if(o==='v'){const k=(y2-y1)*0.5;return{d:`C ${x1} ${y1+k}, ${x2} ${y2-k}, ${x2} ${y2}`,s:[x1,y1],e:[x2,y2],m:[(x1+x2)/2,(y1+y2)/2]}}
+  const k=(x2-x1)*0.5;return{d:`C ${x1+k} ${y1}, ${x2-k} ${y2}, ${x2} ${y2}`,s:[x1,y1],e:[x2,y2],m:[(x1+x2)/2,(y1+y2)/2]}}
+function topoSVG(S){const st=TOPO[S.id],M=S.modes[st.mode],N=S.nodes,down=M.down||{},dn=new Set(down.nodes||[]),dl=new Set((down.links||[]).map(x=>x.join('|')));
+  const isDown=(a,b)=>dl.has(a+'|'+b)||dl.has(b+'|'+a)||dn.has(a)||dn.has(b);
+  let L='',F='',ND='',LB='';
+  for(const l of S.links){const A=N[l[0]],B=N[l[1]],o=l[2]||{},z=bez(A,B,o.o),d=`M${z.s[0]} ${z.s[1]} ${z.d}`,off=isDown(l[0],l[1]),col=off?'var(--red)':o.kind==='ibgp'?'var(--violet)':o.kind==='ebgp'?'var(--accent)':'var(--line)';
+    L+=`<path class="${off||o.kind==='ibgp'?'':'dr'}" pathLength="1" d="${d}" stroke="${col}" stroke-width="${o.kind==='lan'?2:2.6}" fill="none"${off?' stroke-dasharray="6 6" opacity=".55"':o.kind==='ibgp'?' stroke-dasharray="7 5"':''}/>`;
+    if(o.kind!=='lan')L+=`<circle cx="${z.s[0]}" cy="${z.s[1]}" r="4.5" fill="var(--panel)" stroke="${col}" stroke-width="2.2"/><circle cx="${z.e[0]}" cy="${z.e[1]}" r="4.5" fill="var(--panel)" stroke="${col}" stroke-width="2.2"/>`;
+    if(o.label){const t1=o.label,t2=o.sub||'',tw=Math.max(t1.length*6.6,t2.length*6.2)+20,mx=z.m[0]+(o.dx||0),my=z.m[1]+(o.dy||0);
+      LB+=`<g class="nd lpill"><rect x="${mx-tw/2}" y="${my-(t2?18:12)}" width="${tw}" height="${t2?36:24}" rx="12" fill="var(--panel)" stroke="${col}" stroke-opacity=".55" filter="url(#tsh)"/>${svgTx(mx,my+(t2?-2:4),t1,'tl',700,'middle')}${t2?svgTx(mx,my+12,t2,'ts',500,'middle'):''}${off?svgTx(mx+tw/2-2,my-14,'✕','tx',800,'end'):''}</g>`}}
+  (M.flows||[]).forEach((fl,fi)=>{let d='';for(let i=0;i+1<fl.path.length;i++){const a=fl.path[i],b=fl.path[i+1],lk=S.links.find(x=>x[0]===a&&x[1]===b||x[0]===b&&x[1]===a),z=bez(N[a],N[b],lk&&lk[2]&&lk[2].o);d+=(d?' L':'M')+`${z.s[0]} ${z.s[1]} ${z.d}`}
+    const o=(fi-((M.flows.length-1)/2))*6,c=FCOL[fl.c]||fl.c;
+    F+=`<g transform="translate(${o} ${o*0.6})"><path class="dr fl" pathLength="1" d="${d}" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9" marker-end="url(#tah-${fl.c})"/><path class="flw" d="${d}" fill="none"/></g>`});
+  let i=0;for(const[k,n]of Object.entries(N)){const off=dn.has(k),sel=st.sel===k,c=`var(--${n.color||KC[n.kind]||'accent'})`,badge=(M.badge||{})[k];
+    if(n.kind==='internet'){ND+=`<g class="nd tnode" data-tn="${S.id}|${k}" style="--i:${i++}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.h/2}" fill="url(#tnet)" filter="url(#tsh2)" ${sel?'stroke="var(--amber)" stroke-width="3"':''}/><circle cx="${n.x+30}" cy="${n.y+n.h/2}" r="13" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M${n.x+17} ${n.y+n.h/2}h26M${n.x+30} ${n.y+n.h/2-13}c5 5 5 21 0 26M${n.x+30} ${n.y+n.h/2-13}c-5 5-5 21 0 26" stroke="#fff" stroke-width="1.4" fill="none"/>${svgTx(n.x+54,n.y+n.h/2-1,n.t,'tw',700)}${n.s?svgTx(n.x+54,n.y+n.h/2+15,n.s,'tw2',500):''}</g>`;continue}
+    ND+=`<g class="nd tnode${off?' off':''}${sel?' sel':''}" data-tn="${S.id}|${k}" style="--i:${i++}"><title>${esc(n.t)} — click for details</title><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="16" fill="url(#tgl)" stroke="${off?'var(--red)':sel?'var(--amber)':c}" stroke-width="${sel?3:1.5}" filter="url(#tsh2)"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="5" rx="2.5" fill="${off?'var(--red)':c}"/>`;
+    ND+=svgTx(n.x+14,n.y+25,n.t,'tnt',750)+(n.tag?svgTx(n.x+n.w-12,n.y+24,n.tag,'ts',600,'end'):'');
+    const lines=[...(n.l||[]),...(badge?[badge]:[])];lines.forEach((t,j)=>{ND+=svgTx(n.x+14,n.y+43+j*16,t,j===lines.length-1&&badge?'tb'+(off?' tbad':''):'ti',j===lines.length-1&&badge?650:500)});
+    if(off)ND+=svgTx(n.x+n.w-12,n.y+n.h-10,'DOWN','tbad',800,'end');ND+='</g>'}
+  const mk=Object.entries(FCOL).map(([k,c])=>`<marker id="tah-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('');
+  const defs=`<defs>${mk}<linearGradient id="tgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--panel)"/><stop offset="1" style="stop-color:var(--panel2)"/></linearGradient><linearGradient id="tnet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--indigo)"/></linearGradient><filter id="tsh" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".1"/></filter><filter id="tsh2" x="-15%" y="-20%" width="130%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-opacity=".12"/></filter></defs>`;
+  return `<svg viewBox="0 0 ${S.W} ${S.H}" class="tmap" role="img" aria-label="${esc(S.title)}">${defs}${L}${F}${ND}${LB}</svg>`}
+function topoCard(S){if(!TOPO[S.id])TOPO[S.id]={mode:Object.keys(S.modes)[0],sel:S.defSel||null};const st=TOPO[S.id],M=S.modes[st.mode];
+  const used=[...new Set(Object.values(S.modes).flatMap(m=>(m.flows||[]).map(f=>f.c)))];
+  return `<div class="card tcard" id="tc-${S.id}"><div class="thead"><h2>${esc(S.title)}</h2><div class="ttabs" role="tablist">${Object.entries(S.modes).map(([k,m])=>`<button class="ttab" data-tm="${S.id}|${k}" aria-selected="${st.mode===k}">${esc(m.label)}</button>`).join('')}</div></div>
+  <div class="tscroll enter" id="tv-${S.id}">${topoSVG(S)}</div>
+  <div class="legend">${used.map(c=>`<span><i class="lg" style="background:${FCOL[c]}"></i>${esc(S.flowNames[c]||c)}</span>`).join('')}<span><i class="lg" style="background:var(--accent)"></i>eBGP</span><span><i class="lg dash" style="border-color:var(--violet)"></i>iBGP</span><span><i class="lg dash" style="border-color:var(--red)"></i>down</span><span class="note">Click a device to see its BGP table in this situation.</span></div>
+  <div class="verdict" style="margin-top:12px"><p><b>${esc(M.label)}:</b> ${M.note}</p></div>
+  <div id="tp-${S.id}">${nodePanel(S)}</div></div>`}
+function nodePanel(S){const st=TOPO[S.id];if(!st.sel)return '';const n=S.nodes[st.sel];const h=S.info(st.sel,st.mode);if(!h)return '';return `<div class="tpanel"><div class="tph"><b>${esc(n.t)}</b><span class="note">${esc(S.modes[st.mode].label)}</span><button class="xbtn" data-tclose="${S.id}" aria-label="Close">✕</button></div>${h}</div>`}
+function topoUpdate(id){const S=SPECS[id];const el=$('tc-'+id);if(!el)return;el.outerHTML=topoCard(S);const v=$('tv-'+id);if(v){v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}}
+/* BGP table helper: rows [status, network, nexthop, metric, lp, weight, path] */
+function bgpT(host,rows,cmd='show ip bgp'){const p=(s,n)=>String(s).padEnd(n);return `<pre class="mini">${esc(host)}# ${esc(cmd)}\n     Network          Next Hop            Metric LocPrf Weight Path\n${rows.map(r=>' '+p(r[0],4)+p(r[1],17)+p(r[2],20)+String(r[3]).padStart(6)+' '+String(r[4]).padStart(6)+' '+String(r[5]).padStart(6)+' '+r[6]).join('\n')}</pre>`}
+const SPECS={};
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 /* ---------------- menu ---------------- */
 const MENU=[
  ['Start',[['basics','BGP basics','book',1],['bestpath','Best-path order','list',1]]],
- ['Attributes',[['weight','Weight','scale',0],['localpref','Local Preference','up',0],['aspath','AS_PATH prepend','chain',0],['med','MED','down',0],['origin','Origin','seed',0],['community','Communities','tag',0],['nexthop','Next-hop-self','arrow',0]]],
+ ['Attributes',[['weight','Weight','scale',0],['localpref','Local Preference','up',1],['aspath','AS_PATH prepend','chain',0],['med','MED','down',0],['origin','Origin','seed',0],['community','Communities','tag',0],['nexthop','Next-hop-self','arrow',0]]],
  ['Real-world scenarios',[['dualedge','Two edge routers, active / standby','pair',1],['oneedge','One router, two ISPs','fork',0],['actact','Active / active load sharing','split',0],['carrier','eBGP to a carrier','globe',0],['mpls','MPLS L3VPN branches','grid',0],['cloud','Cloud: AWS, Azure, Google','cloud',0],['rr','Route reflectors vs full mesh','hub',0],['condef','Conditional default route','cond',0],['vpnbk','IPsec VPN backup over BGP','lock',0]]],
  ['Securing BGP',[['secure','Protect your prefixes','shield',0]]],
  ['Troubleshooting',[['trouble','Stuck sessions & missing routes','wrench',0]]],
@@ -493,7 +548,7 @@ function nav(){let h='';for(const[g,L]of MENU){h+=`<h6>${g}</h6>`;for(const[k,l,
 const card=(t,b,x='')=>`<div class="card"${x}>${t?`<h2>${t}</h2>`:''}${b}</div>`;
 const tip=(t,c='teal')=>`<div class="tipc" style="border-left-color:var(--${c})">${t}</div>`;
 function codeBlock(id,tabs){return `<div class="code" id="${id}"><div class="ttabs" role="tablist">${tabs.map((t,i)=>`<button class="ttab" data-cb="${id}" data-i="${i}" aria-selected="${!i}">${esc(t[0])}</button>`).join('')}</div>${tabs.map((t,i)=>`<div class="cpane" data-cbp="${id}" data-i="${i}"${i?' hidden':''}><button class="cpy" data-copy>Copy</button><pre>${hl(t[1])}</pre>${t[2]?`<p class="note">${t[2]}</p>`:''}</div>`).join('')}</div>`}
-function hl(s){return s.split('\n').map(l=>{let k=l.startsWith('!!')?'key':'';l=l.replace(/^!!/,'');let e=esc(l);if(/^\s*!/.test(l))e=`<span class="cm">${e}</span>`;else e=e.replace(/^(\s*)(router bgp|neighbor|network|address-family|exit-address-family|route-map|set|match|ip prefix-list|ip route|interface|standby|track|bgp|ip address|description|no shutdown|timers|bfd)\b/,'$1<b>$2</b>');return `<span class="ln ${k}">${e}</span>`}).join('\n')}
+function hl(s){return s.split('\n').map(l=>{let k=l.startsWith('!!')?'key':'';l=l.replace(/^!!/,'');let e=esc(l);if(/^\s*!/.test(l))e=`<span class="cm">${e}</span>`;else e=e.replace(/^(\s*)(router bgp|neighbor|network|address-family|exit-address-family|route-map|set|match|ip prefix-list|clear ip bgp|show ip bgp|hostname|ip route|interface|standby|track|bgp|ip address|description|no shutdown|timers|bfd)\b/,'$1<b>$2</b>');return `<span class="ln ${k}">${e}</span>`}).join('\n')}
 function quiz(id,Q){return card('Check yourself',`<div class="quiz" id="${id}">${Q.map((q,i)=>`<div class="q" data-a="${q.a}"><p><b>${i+1}.</b> ${q.q}</p>${q.o.map((o,j)=>`<label><input type="radio" name="${id}${i}" value="${j}"> ${o}</label>`).join('')}<p class="qr" hidden></p><p class="qx" hidden>${q.x}</p></div>`).join('')}</div>`,' style="margin-top:14px"')}
 const table=(head,rows)=>`<div class="scroll"><table class="stack"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
@@ -522,33 +577,7 @@ function bestpath(){const S=[['Weight','higher','Cisco only, local to the router
   return `<p class="lede">When a router has two or more paths to the same prefix it walks down this list and stops at the first step where the paths differ. Everything below that step is ignored.</p>`+card('',`<ol class="bp">${S.map(([a,b,c],i)=>`<li><span class="n">${i+1}</span><div><b>${a}</b> <span class="pill">${b} wins</span><br><small>${c}</small></div></li>`).join('')}</ol>${tip('A memory aid: <b>W</b>e <b>L</b>ove <b>O</b>ranges <b>AS</b> <b>O</b>ranges <b>M</b>ean <b>P</b>ure <b>R</b>efreshment — Weight, Local pref, Originated, AS_PATH, Origin, MED, Paths (eBGP over iBGP), Router ID.')}<p class="note">Before any of this, the next hop must be reachable and the path must not be filtered. <code>show ip bgp &lt;prefix&gt;</code> lists every path and marks the winner with <b>best</b> (and <b>&gt;</b> in the table view).</p>`)}
 
 /* ---------------- SCENARIO: two edge routers active / standby ---------------- */
-const DUAL={mode:'normal'};
-function dualTopo(){const m=DUAL.mode,aDown=m==='ispa'||m==='r1',r1Down=m==='r1',off=m==='nocfg';
-  const P={U:[250,526],S:[515,526],C:[382,425],L:[382,329],L1:[245,329],L2:[520,329],R1:[245,233],R2:[520,233],A:[200,121],B:[560,121],IA:[262,62],IB:[498,62]};
-  const pth=L=>'M'+L.map(k=>P[k].join(' ')).join(' L');
-  const out=r1Down?['U','C','L','L2','R2','B','IB']:aDown?['U','C','L','L1','R1','R2','B','IB']:['U','C','L','L1','R1','A','IA'];
-  const inn=aDown||off?['IB','B','R2','L2','L','C','S']:['IA','A','R1','L1','L','C','S'];
-  const st=(x,y,w,h,t,s,cls='')=>`<g class="node ${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/><text x="${x+w/2}" y="${y+h/2-3}" text-anchor="middle" class="t1">${t}</text><text x="${x+w/2}" y="${y+h/2+14}" text-anchor="middle" class="t2">${s}</text></g>`;
-  return `<svg viewBox="0 0 760 600" class="topo" role="img" aria-label="Two edge routers active standby topology">
-  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
-  <line x1="262" y1="62" x2="200" y2="95" class="ln0"/><line x1="498" y1="62" x2="560" y2="95" class="ln0"/>
-  <line x1="200" y1="147" x2="245" y2="205" class="ln0 ${aDown?'down':''}"/><line x1="560" y1="147" x2="520" y2="205" class="ln0"/>
-  <line x1="315" y1="233" x2="450" y2="233" class="ln0 ibgp ${r1Down?'down':''}"/>
-  <line x1="245" y1="261" x2="245" y2="305" class="ln0 ${r1Down?'down':''}"/><line x1="520" y1="261" x2="520" y2="305" class="ln0"/>
-  <line x1="382" y1="353" x2="382" y2="400" class="ln0"/><line x1="340" y1="450" x2="250" y2="500" class="ln0"/><line x1="425" y1="450" x2="515" y2="500" class="ln0"/>
-  <path d="${pth(out)}" class="flow out" marker-end="url(#ah)"/>
-  <path d="${pth(inn)}" class="flow in" marker-end="url(#ah)"/>
-  <ellipse cx="380" cy="40" rx="150" ry="28" class="cloud"/><text x="380" y="37" text-anchor="middle" class="t1">Internet</text><text x="380" y="53" text-anchor="middle" class="t2">sees 203.0.113.0/24 via both providers</text>
-  ${st(120,95,160,52,'ISP-A','AS 64501 · primary')}${st(480,95,160,52,'ISP-B','AS 64502 · backup')}
-  <text x="96" y="182" class="t3">198.51.100.0/30 · eBGP</text><text x="560" y="182" class="t3">eBGP · 192.0.2.0/30</text>
-  ${aDown?'<text x="212" y="182" class="x">✕</text>':''}
-  ${st(175,205,140,56,'R1',r1Down?'down':'LP 200 from ISP-A',r1Down?'dead':'')}${st(450,205,140,56,'R2','LP 50 · prepend ×3')}
-  <text x="382" y="222" text-anchor="middle" class="t3">iBGP · 10.255.255.0/30</text>
-  <rect x="200" y="305" width="365" height="48" rx="12" class="vip"/><text x="382" y="326" text-anchor="middle" class="t1">LAN 10.0.0.0/29 · HSRP VIP 10.0.0.1</text><text x="382" y="342" text-anchor="middle" class="t2">${r1Down?'R2 is HSRP active':'R1 is HSRP active (priority 110)'}</text>
-  ${st(300,400,165,50,'Core switch','default → 10.0.0.1')}
-  ${st(160,500,180,52,'Users','VLAN 20 · 10.20.0.0/22')}${st(425,500,180,52,'Servers / DMZ','203.0.113.0/24 (public)')}
-  </svg>`}
-function dualState(){const m=DUAL.mode;return ({normal:['Normal','<b>Outbound</b> leaves through R1 → ISP-A (Local Preference 200 beats 50). <b>Inbound</b> comes through ISP-A, because the path via ISP-B looks 3 AS hops longer.'],ispa:['ISP-A link down','R1 loses its ISP-A routes. R1 now uses the route it learns from R2 over iBGP (LP 50), so traffic that reaches R1 is passed to R2 → ISP-B. The internet only sees the prepended path via ISP-B and uses it. Nothing in the LAN changes.'],r1:['R1 fails','HSRP moves the gateway 10.0.0.1 to R2 within a few seconds. R2 only has ISP-B routes left and uses them. Inbound converges once ISP-A withdraws our prefix (link down = fast; otherwise up to the hold time).'],nocfg:['Without the policy','Both routers prefer their own provider (eBGP beats iBGP) and the internet picks whichever path is shorter or closer for <i>them</i> — traffic can leave via ISP-A and come back via ISP-B. Stateful firewalls on one path drop the return traffic: "it works for some sites, not others".']})[m]}
+
 const R1CFG=`hostname R1
 !
 interface GigabitEthernet0/0/0
@@ -656,8 +685,7 @@ function dualedge(){return `
 ${card('Design in four lines',`<ol class="ul"><li><b>eBGP</b> from R1 to ISP-A and from R2 to ISP-B. Both announce only 203.0.113.0/24.</li><li><b>iBGP</b> between R1 and R2, so each knows what the other has.</li><li><b>Outbound</b>: Local Preference 200 on routes from ISP-A, 50 on routes from ISP-B. Every router in AS 64500 then prefers ISP-A.</li><li><b>Inbound</b>: R2 prepends our AS three times towards ISP-B, so the internet prefers the shorter path via ISP-A.</li></ol>${tip('The LAN only needs one gateway: HSRP 10.0.0.1, active on R1. If traffic arrives at R2 anyway, R2 forwards it to R1 over iBGP.')}`)}
 ${card('Addressing',table(['Link','Network','Addresses'],[['R1 ↔ ISP-A','198.51.100.0/30','ISP .1 · R1 .2'],['R2 ↔ ISP-B','192.0.2.0/30','ISP .1 · R2 .2'],['R1 ↔ R2 (iBGP)','10.255.255.0/30','R1 .1 · R2 .2'],['Edge LAN','10.0.0.0/29','VIP .1 · R1 .2 · R2 .3 · core .4'],['Public block','203.0.113.0/24','servers / DMZ'],['AS numbers','—','us 64500 · ISP-A 64501 · ISP-B 64502']])+'<p class="note">Documentation addresses and AS numbers (RFC 5737 / 5398) — replace with your own.</p>')}
 </div>
-<div class="card" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">Topology — click a situation</h2><div class="ttabs" role="tablist" style="margin:0">${[['normal','Normal'],['ispa','ISP-A link down'],['r1','R1 fails'],['nocfg','Without the policy']].map(([k,l])=>`<button class="ttab" data-dm="${k}" aria-selected="${DUAL.mode===k}">${l}</button>`).join('')}</div></div>
-<div id="dtopo">${dualTopo()}</div><div class="legend"><span><i class="lg out"></i>Outbound (users → internet)</span><span><i class="lg in"></i>Inbound (internet → 203.0.113.0/24)</span></div><div class="verdict" id="dstate" style="margin-top:12px"><p><b>${dualState()[0]}:</b> ${dualState()[1]}</p></div></div>
+<div style="margin-top:14px">${topoCard(SPECS.dual)}</div>
 ${card('Configuration (Cisco IOS-XE)','<p class="note" style="margin-top:0">Highlighted lines are what makes this active / standby. Everything else is plain eBGP / iBGP.</p>'+codeBlock('dcfg',[['R1 (primary)',R1CFG],['R2 (backup)',R2CFG],['Core switch',CORECFG,'If a firewall sits between the core and the edge, its default route points to 10.0.0.1 the same way.']]),' style="margin-top:14px"')}
 ${card('Why each highlighted line is there',table(['Line','Effect'],[['<code>route-map ISPA-IN … set local-preference 200</code>','every route from ISP-A gets LP 200; R1 shares it with R2 over iBGP'],['<code>route-map ISPB-IN … set local-preference 50</code>','routes from ISP-B are less preferred than the default 100 and much less than 200'],['<code>set as-path prepend 64500 64500 64500</code>','our prefix looks 4 hops long via ISP-B instead of 1 → the internet prefers ISP-A'],['<code>match ip address prefix-list OUR-PREFIX</code> (OUT maps)','only 203.0.113.0/24 is sent; we never become a transit between ISP-A and ISP-B'],['<code>next-hop-self</code>','R2 can reach the next hop of R1\'s routes (10.255.255.1) without knowing ISP-A\'s link'],['<code>standby 10 priority 110 / preempt</code>','LAN traffic goes to R1 first, and back to R1 when it recovers']]),' style="margin-top:14px"')}
 ${card('Verify',codeBlock('dver',[['R2: which exit?',`R2# show ip bgp 0.0.0.0
@@ -685,20 +713,200 @@ ${card('Variations',`<ul class="ul"><li><b>ISP sends full tables</b> instead of 
 </div>
 ${quiz('qd',[{q:'ISP-A sends a default route with LP 200 (set by R1). ISP-B sends one with LP 50. Which path does R2 use?',o:['Its own eBGP path to ISP-B, because eBGP beats iBGP','The iBGP path via R1, because higher Local Preference is checked first','Both, load-shared'],a:1,x:'Local Preference is step 2; "eBGP over iBGP" is step 7 and never reached.'},{q:'Which part of the config makes the <b>internet</b> prefer ISP-A for traffic to 203.0.113.0/24?',o:['set local-preference 200 on R1','set as-path prepend on R2 towards ISP-B','standby priority 110'],a:1,x:'Local Preference never leaves your AS. Only what you send out (AS_PATH, MED, communities) can influence others.'},{q:'The ISP-A router crashes but R1\'s link to it stays up. How long until R1 notices without extra settings?',o:['Immediately','Up to the hold time, 180 s by default','Never'],a:1,x:'Link down is detected at once; a silent peer only after the hold time. BFD fixes this.'}])}`}
 
+/* ---------------- ATTRIBUTE: Local Preference ---------------- */
+
+const LPATL=`hostname EDGE-ATL
+!
+interface Loopback0
+ ip address 10.255.0.1 255.255.255.255
+!
+interface GigabitEthernet0/0/0
+ description ISP-A
+ ip address 192.0.2.2 255.255.255.252
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!
+!!route-map ISPA-IN permit 10
+!! set local-preference 200
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 192.0.2.1 description ISP-A
+ neighbor 10.255.0.2 remote-as 64500
+ neighbor 10.255.0.2 update-source Loopback0
+ neighbor 10.255.0.3 remote-as 64500
+ neighbor 10.255.0.3 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 192.0.2.1 activate
+!!  neighbor 192.0.2.1 route-map ISPA-IN in
+  neighbor 192.0.2.1 prefix-list OUR-PREFIX out
+  neighbor 10.255.0.2 activate
+  neighbor 10.255.0.2 next-hop-self
+  neighbor 10.255.0.3 activate
+  neighbor 10.255.0.3 next-hop-self
+ exit-address-family
+!
+! OSPF (not shown) carries the loopbacks between the three routers`;
+const LPDAL=`hostname EDGE-DAL
+!
+interface Loopback0
+ ip address 10.255.0.2 255.255.255.255
+!
+interface GigabitEthernet0/0/0
+ description ISP-B
+ ip address 192.0.2.6 255.255.255.252
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!!ip prefix-list SAAS seq 5 permit 198.51.100.0/24
+!
+!!route-map ISPB-IN permit 10
+!! match ip address prefix-list SAAS
+!! set local-preference 300
+!!route-map ISPB-IN permit 20
+! (no set = everything else keeps the default 100)
+!
+router bgp 64500
+ bgp router-id 10.255.0.2
+ neighbor 192.0.2.5 remote-as 64502
+ neighbor 192.0.2.5 description ISP-B
+ neighbor 10.255.0.1 remote-as 64500
+ neighbor 10.255.0.1 update-source Loopback0
+ neighbor 10.255.0.3 remote-as 64500
+ neighbor 10.255.0.3 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 192.0.2.5 activate
+!!  neighbor 192.0.2.5 route-map ISPB-IN in
+  neighbor 192.0.2.5 prefix-list OUR-PREFIX out
+  neighbor 10.255.0.1 activate
+  neighbor 10.255.0.1 next-hop-self
+  neighbor 10.255.0.3 activate
+  neighbor 10.255.0.3 next-hop-self
+ exit-address-family`;
+const LPCORE=`hostname CORE-ATL
+!
+interface Loopback0
+ ip address 10.255.0.3 255.255.255.255
+!
+! no route-maps here: the core simply receives Local Preference from the edges
+router bgp 64500
+ bgp router-id 10.255.0.3
+ neighbor 10.255.0.1 remote-as 64500
+ neighbor 10.255.0.1 update-source Loopback0
+ neighbor 10.255.0.2 remote-as 64500
+ neighbor 10.255.0.2 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 10.255.0.1 activate
+  neighbor 10.255.0.2 activate
+ exit-address-family`;
+function localpref(){return `
+<p class="lede"><b>Local Preference</b> tells every router in <b>your</b> AS which exit to use for a destination. Higher wins, default is <b>100</b>, and it is checked at step 2 of the best-path list — right after Weight, long before AS_PATH or "eBGP over iBGP". It is shared over iBGP but never sent to other ASes, so it only steers <b>outbound</b> traffic.</p>
+<div class="grid2">
+${card('The customer',`<p>One company, AS 64500, two sites joined by a WAN:</p><ul class="ul"><li><b>Atlanta</b> HQ: users, the core switch, the edge router to ISP-A — and the security stack (firewall, proxy) that all internet traffic should pass.</li><li><b>Dallas</b> data centre: servers and the edge router to ISP-B.</li><li>Exception: the <b>CRM SaaS</b> (198.51.100.0/24) is hosted next to ISP-B and is much faster via Dallas.</li></ul><p>All three routers run iBGP over loopbacks; OSPF carries the loopbacks.</p>`)}
+${card('Local Preference at a glance',table(['',''],[['Better','higher (default 100)'],['Set where','normally <b>inbound</b> from an eBGP neighbour (route-map … in)'],['Travels','to all iBGP peers in your AS; stripped towards other ASes'],['Steers','your <b>outbound</b> traffic only'],['Per destination','yes — match a prefix-list in the route-map'],['Cisco command','<code>set local-preference N</code> (or <code>bgp default local-preference N</code> for all routes)']]))}
+</div>
+<div style="margin-top:14px">${topoCard(SPECS.lp)}</div>
+${card('Configuration (Cisco IOS-XE)','<p class="note" style="margin-top:0">Highlighted lines are the Local Preference policy. Step 2 needs only the EDGE-ATL lines; step 3 adds the EDGE-DAL lines.</p>'+codeBlock('lcfg',[['EDGE-ATL',LPATL],['EDGE-DAL',LPDAL,'<b>permit 20</b> with no match matters: a route-map ends with an invisible <i>deny</i>. Without it, ISP-B\'s other routes are dropped.'],['CORE-ATL',LPCORE]]),' style="margin-top:14px"')}
+${card('Verify',codeBlock('lver',[['Core: step 1',`CORE-ATL# show ip bgp
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>i 0.0.0.0          10.255.0.1               0    100      0 64501 i
+ * i                  10.255.0.2               0    100      0 64502 i`,'Both defaults have LP 100 and the same AS_PATH length. The core picks 10.255.0.1 because it is closer (lower IGP metric to the next hop, step 8).'],['Core: step 2',`CORE-ATL# show ip bgp
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>i 0.0.0.0          10.255.0.1               0    200      0 64501 i`,'Only one path left: EDGE-DAL now prefers Atlanta\'s LP 200 route itself, and iBGP passes on best paths only — so it stops advertising its ISP-B default.'],['Dallas: step 2',`EDGE-DAL# show ip bgp 0.0.0.0
+BGP routing table entry for 0.0.0.0/0, version 21
+Paths: (2 available, best #2, table default)
+  64502
+    192.0.2.5 from 192.0.2.5 (192.0.2.5)
+      Origin IGP, metric 0, localpref 100, valid, external
+  64501
+    10.255.0.1 (metric 20) from 10.255.0.1 (10.255.0.1)
+      Origin IGP, metric 0, localpref 200, valid, internal, best`,'The external path is still there (ready for failover) but loses: localpref 200 &gt; 100.'],['SaaS: step 3',`CORE-ATL# show ip bgp 198.51.100.0
+BGP routing table entry for 198.51.100.0/24, version 34
+Paths: (1 available, best #1, table default)
+  64502 64510
+    10.255.0.2 (metric 30) from 10.255.0.2 (10.255.0.2)
+      Origin IGP, metric 0, localpref 300, valid, internal, best`,'The SaaS prefix comes via Dallas with LP 300, while 0.0.0.0/0 still points to Atlanta with LP 200.'],['After a change',`EDGE-ATL# clear ip bgp 192.0.2.1 soft in
+EDGE-ATL# show ip bgp neighbors 192.0.2.1 received-routes   ! needs soft-reconfiguration inbound
+EDGE-ATL# show ip bgp neighbors 192.0.2.1 routes`,'A new inbound route-map only applies to routes received after it, so refresh softly (no session reset). <i>routes</i> shows what was accepted after the policy.']]),' style="margin-top:14px"')}
+<div class="grid2" style="margin-top:14px">
+${card('Common mistakes',`<ul class="ul"><li><b>Applied outbound to the ISP</b> (<code>route-map … out</code>): Local Preference is not sent to eBGP neighbours — nothing changes.</li><li><b>Forgot the empty permit</b> at the end of the route-map: every route not matched is dropped.</li><li><b>Expecting inbound traffic to follow</b>: LP never leaves your AS. For inbound use <a href="#aspath" data-p="aspath">AS_PATH prepend</a>, <a href="#med" data-p="med">MED</a> or <a href="#community" data-p="community">communities</a>.</li><li><b>Per-prefix policy with a default-only ISP</b>: if ISP-B only sends 0.0.0.0/0, there is no 198.51.100.0/24 to prefer. Ask for customer / partial routes.</li><li><b>No soft refresh</b> after changing the policy, then concluding "it does not work".</li><li><b>Weight set somewhere</b>: Weight is checked before Local Preference and overrides it on that router.</li><li><b>Asymmetric return</b>: traffic leaves via Atlanta but replies may come back via Dallas (inbound is decided by others) — mind stateful firewalls.</li></ul>`)}
+${card('When to use what',table(['Need','Use'],[['All sites leave via one exit','Local Preference on that exit\'s routes'],['One destination via another exit','LP with a prefix-list (needs that prefix from the ISP)'],['Only one router has two uplinks','<a href="#weight" data-p="weight">Weight</a> or LP'],['Change how others reach you','AS_PATH prepend / MED / communities'],['Change it for all routes on a router','<code>bgp default local-preference 150</code> (affects routes without an explicit LP)']]))}
+</div>
+${quiz('ql',[{q:'EDGE-DAL has its own eBGP route (LP 100) and an iBGP route from Atlanta (LP 200). Which wins?',o:['The eBGP route — eBGP always beats iBGP','The iBGP route — Local Preference is compared before eBGP vs iBGP','Neither, they load-share'],a:1,x:'Step 2 (Local Preference) decides before step 7 (eBGP over iBGP) is reached.'},{q:'You put <code>set local-preference 200</code> in a route-map applied <b>out</b> towards ISP-A. What happens?',o:['ISP-A prefers your link','Nothing — Local Preference is not sent to eBGP peers','Your outbound traffic moves to ISP-A'],a:1,x:'LP is only exchanged inside your AS. Set it inbound on routes received from the ISP.'},{q:'The route-map on EDGE-DAL has only "permit 10 / match SAAS / set local-preference 300". What else happens?',o:['Nothing else','All other routes from ISP-B are dropped by the implicit deny','All other routes get LP 300 too'],a:1,x:'Every route-map ends with an implicit deny. Add an empty "permit 20".'}])}`}
+
 /* ---------------- placeholder pages ---------------- */
 const PLAN={weight:'Single router with two uplinks; how Weight beats everything on that router only; config and show ip bgp before / after.',localpref:'Campus with two exits; Local Preference set inbound; shared with all iBGP routers; outbound traffic moves.',aspath:'Prepending towards a backup provider; why it is a request, not a guarantee; looking-glass check.',med:'Two links to the same provider; using MED to tell it which link to use.',origin:'i vs ? — why redistributed routes lose; when it matters.',community:'Standard, well-known and provider communities; tagging, matching and send-community.',nexthop:'Why iBGP keeps the next hop; next-hop-self vs advertising the link in the IGP.',oneedge:'One edge router with ISP-A and ISP-B; Weight / Local Preference for outbound, prepend for inbound.',actact:'Both providers used: splitting outbound by prefix and inbound by announcing more-specific halves.',carrier:'Single provider eBGP: when a static default is enough and when BGP helps.',mpls:'Branches peering eBGP with the MPLS provider; AS override / allowas-in; hub and spoke.',cloud:'AWS Direct Connect, Azure ExpressRoute and Google Cloud Interconnect: private ASN, what to advertise, primary / backup links, BFD.',rr:'Medium campus / DC: why iBGP needs a full mesh and how route reflectors fix it.',condef:'Advertise a default only while a monitored route exists (advertise-map / exist-map).',vpnbk:'IPsec VPN as backup to MPLS with BGP over the tunnels and Local Preference.',secure:'RPKI ROAs and route origin validation, IRR objects, prefix filters, max-prefix, MD5 / TCP-AO, GTSM, bogons.',trouble:'Idle / Active, NOTIFICATION codes, "received but not best", next hop inaccessible, missing network statement.',designer:'Enter your peers, AS numbers and prefixes; get the Cisco config with filters and policy.'};
 function soon(k){const it=MENU.flatMap(g=>g[1]).find(x=>x[0]===k);return `<p class="lede">${esc(it?it[1]:'')} — coming in a next step.</p>`+card('What this chapter will show',`<p>${PLAN[k]||''}</p><p class="note">Each chapter has its own topology, Cisco IOS-XE configuration, verification output, common mistakes and a short check.</p>`)}
+/* ---------------- diagram: two edge routers ---------------- */
+SPECS.dual={id:'dual',title:'Topology — click a situation, then a device',W:900,H:740,defSel:'r2',flowNames:{out:'Outbound: users → internet',in:'Inbound: internet → 203.0.113.0/24'},
+ nodes:{inet:{kind:'internet',x:330,y:18,w:240,h:58,t:'Internet',s:'sees 203.0.113.0/24'},
+  ispa:{kind:'isp',x:110,y:128,w:210,h:72,t:'ISP-A',tag:'AS 64501',l:['primary provider']},
+  ispb:{kind:'isp',x:580,y:128,w:210,h:72,t:'ISP-B',tag:'AS 64502',l:['backup provider']},
+  r1:{kind:'router',x:110,y:270,w:210,h:92,t:'R1',tag:'edge',l:['Gi0/0/0 198.51.100.2','Gi0/0/2 10.255.255.1']},
+  r2:{kind:'router',x:580,y:270,w:210,h:92,t:'R2',tag:'edge',l:['Gi0/0/0 192.0.2.2','Gi0/0/2 10.255.255.2']},
+  lan:{kind:'lan',x:250,y:420,w:400,h:62,t:'Edge LAN 10.0.0.0/29',l:['HSRP VIP 10.0.0.1 · R1 .2 · R2 .3']},
+  core:{kind:'core',x:345,y:530,w:210,h:62,t:'Core switch',l:['default → 10.0.0.1']},
+  users:{kind:'host',x:130,y:650,w:220,h:62,t:'Users',l:['VLAN 20 · 10.20.0.0/22']},
+  srv:{kind:'host',x:550,y:650,w:220,h:62,t:'Servers / DMZ',l:['203.0.113.0/24 (public)']}},
+ links:[['inet','ispa'],['inet','ispb'],['ispa','r1',{kind:'ebgp',label:'eBGP',sub:'198.51.100.0/30',dx:-62}],['ispb','r2',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:62}],['r1','r2',{kind:'ibgp',label:'iBGP',sub:'10.255.255.0/30'}],['r1','lan',{kind:'lan',o:'v'}],['r2','lan',{kind:'lan',o:'v'}],['lan','core',{kind:'lan'}],['core','users',{kind:'lan',o:'v'}],['core','srv',{kind:'lan',o:'v'}]],
+ modes:{
+  normal:{label:'Normal',note:'<b>Outbound</b> leaves through R1 → ISP-A (Local Preference 200 beats 50). <b>Inbound</b> comes through ISP-A, because the path via ISP-B looks 3 AS hops longer.',flows:[{c:'out',path:['users','core','lan','r1','ispa','inet']},{c:'in',path:['inet','ispa','r1','lan','core','srv']}],badge:{r1:'LP 200 on ISP-A routes',r2:'LP 50 · prepend ×3 to ISP-B',lan:'HSRP active: R1 (priority 110)'}},
+  ispa:{label:'ISP-A link down',note:'R1 loses its ISP-A routes and now uses R2\'s path learned over iBGP (LP 50). LAN traffic still reaches R1 (HSRP unchanged) and is passed to R2 → ISP-B. The internet only has the prepended path via ISP-B and uses it.',flows:[{c:'out',path:['users','core','lan','r1','r2','ispb','inet']},{c:'in',path:['inet','ispb','r2','lan','core','srv']}],down:{links:[['ispa','r1']]},badge:{r1:'no eBGP · uses R2 via iBGP',r2:'now best path for everyone',lan:'HSRP active: R1'}},
+  r1:{label:'R1 fails',note:'HSRP moves 10.0.0.1 to R2 within seconds. R2 only has ISP-B routes left and uses them. Inbound converges once ISP-A withdraws our prefix — fast if the link drops, up to the hold time if it does not.',flows:[{c:'out',path:['users','core','lan','r2','ispb','inet']},{c:'in',path:['inet','ispb','r2','lan','core','srv']}],down:{nodes:['r1']},badge:{r2:'HSRP active + only exit',lan:'HSRP active: R2'}},
+  nocfg:{label:'Without the policy',note:'Both routers prefer their own provider (eBGP beats iBGP) and the internet picks whichever path suits <i>them</i>. Traffic can leave via ISP-A and return via ISP-B — stateful firewalls drop it: "works for some sites, not others".',flows:[{c:'out',path:['users','core','lan','r1','ispa','inet']},{c:'in',path:['inet','ispb','r2','lan','core','srv']}],badge:{r1:'LP 100 · prefers own ISP',r2:'LP 100 · prefers own ISP',lan:'HSRP active: R1'}}},
+ info(k,m){const T={
+   r1:{normal:bgpT('R1',[['*>','0.0.0.0','198.51.100.1',0,200,0,'64501 i'],['* i','203.0.113.0/24','10.255.255.2',0,100,0,'i'],['*>','','0.0.0.0',0,'',32768,'i']]),ispa:bgpT('R1',[['*>i','0.0.0.0','10.255.255.2',0,50,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']])+'<p class="note">R1 keeps forwarding LAN traffic — now over iBGP to R2.</p>',r1:'<p>Device down. Its sessions to ISP-A and R2 drop; HSRP on R2 takes over 10.0.0.1.</p>',nocfg:bgpT('R1',[['*>','0.0.0.0','198.51.100.1',0,100,0,'64501 i'],['* i','','10.255.255.2',0,100,0,'64502 i']])+'<p class="note">Same LP and AS_PATH length → "eBGP over iBGP" picks its own ISP-A.</p>'},
+   r2:{normal:bgpT('R2',[['*>i','0.0.0.0','10.255.255.1',0,200,0,'64501 i'],['*','','192.0.2.1',0,50,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']])+'<p class="note">The external path is kept for failover but loses: localpref 50 &lt; 200.</p>',ispa:bgpT('R2',[['*>','0.0.0.0','192.0.2.1',0,50,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']]),r1:bgpT('R2',[['*>','0.0.0.0','192.0.2.1',0,50,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']]),nocfg:bgpT('R2',[['*>','0.0.0.0','192.0.2.1',0,100,0,'64502 i'],['* i','','10.255.255.1',0,100,0,'64501 i']])},
+   ispa:{normal:'<p>Receives <code>203.0.113.0/24</code> from R1 with AS_PATH <code>64500</code>. Sends R1 a default route (or the full table).</p>',ispa:'<p>Session to R1 is down: our prefix is withdrawn from ISP-A and its peers.</p>',r1:'<p>Session to R1 is down: our prefix is withdrawn.</p>',nocfg:'<p>Receives <code>203.0.113.0/24</code> with AS_PATH <code>64500</code>.</p>'},
+   ispb:{normal:'<p>Receives <code>203.0.113.0/24</code> with AS_PATH <code>64500 64500 64500 64500</code> (prepended). Its own customers still prefer this path — ISPs give customer routes the highest preference. Use ISP-B\'s low-preference community for a true backup.</p>',ispa:'<p>Only path to us left: everyone uses it despite the prepend.</p>',r1:'<p>Only path to us left.</p>',nocfg:'<p>Receives <code>203.0.113.0/24</code> with AS_PATH <code>64500</code> — as attractive as ISP-A.</p>'},
+   inet:{normal:'<pre class="mini">Internet view of 203.0.113.0/24\n  via ISP-A: 64501 64500                       ← shorter, preferred\n  via ISP-B: 64502 64500 64500 64500 64500</pre>',ispa:'<pre class="mini">Internet view of 203.0.113.0/24\n  via ISP-B: 64502 64500 64500 64500 64500     ← only path</pre>',r1:'<pre class="mini">Internet view of 203.0.113.0/24\n  via ISP-B: 64502 64500 64500 64500 64500     ← only path</pre>',nocfg:'<pre class="mini">Internet view of 203.0.113.0/24\n  via ISP-A: 64501 64500\n  via ISP-B: 64502 64500      ← equal length: each network picks its own way</pre>'},
+   lan:{normal:'<pre class="mini">R1# show standby brief\nInterface   Grp  Pri P State   Active          Standby         Virtual IP\nGi0/0/1     10   110 P Active  local           10.0.0.3        10.0.0.1</pre>',ispa:'<p>HSRP does not change: R1 is still up. (Add <code>standby 10 track</code> on the ISP link if you want R2 to take over the gateway and avoid the extra hop.)</p>',r1:'<pre class="mini">R2# show standby brief\nInterface   Grp  Pri P State   Active          Standby         Virtual IP\nGi0/0/1     10   100 P Active  local           unknown         10.0.0.1</pre>',nocfg:'<p>R1 is HSRP active.</p>'},
+   core:{normal:'<pre class="mini">CORE# show ip route 0.0.0.0\nRouting entry for 0.0.0.0/0, supernet\n  Known via "static", distance 1, metric 0, candidate default path\n  * 10.0.0.1</pre><p class="note">The core never knows which router is active — it only points at the HSRP address.</p>'}};
+  const x=T[k];return x?(x[m]||x.normal):'<p class="note">End hosts: nothing to configure for BGP.</p>'}};
+
+/* ---------------- diagram: Local Preference ---------------- */
+SPECS.lp={id:'lp',title:'Topology — click a step, then a router',W:960,H:700,defSel:'dal',flowNames:{out:'Atlanta users → internet',dc:'Dallas servers → internet',saas:'Traffic to the CRM SaaS'},
+ nodes:{inet:{kind:'internet',x:340,y:16,w:240,h:58,t:'Internet'},
+  saas:{kind:'saas',x:770,y:16,w:170,h:70,t:'CRM SaaS',tag:'AS 64510',l:['198.51.100.0/24']},
+  ispa:{kind:'isp',x:100,y:130,w:210,h:72,t:'ISP-A',tag:'AS 64501',l:['Atlanta POP']},
+  ispb:{kind:'isp',x:560,y:130,w:210,h:72,t:'ISP-B',tag:'AS 64502',l:['Dallas POP · near the SaaS']},
+  atl:{kind:'router',x:100,y:280,w:210,h:92,t:'EDGE-ATL',tag:'Lo0 .1',l:['Gi0/0/0 192.0.2.2','policy: ISPA-IN']},
+  dal:{kind:'router',x:560,y:280,w:210,h:92,t:'EDGE-DAL',tag:'Lo0 .2',l:['Gi0/0/0 192.0.2.6','policy: ISPB-IN']},
+  core:{kind:'core',x:100,y:450,w:210,h:76,t:'CORE-ATL',tag:'Lo0 .3',l:['iBGP only, no policy']},
+  dc:{kind:'host',x:560,y:450,w:210,h:70,t:'DC Dallas',l:['servers 10.40.0.0/16']},
+  users:{kind:'host',x:100,y:600,w:250,h:66,t:'Users Atlanta',l:['10.20.0.0/16 · via firewall']}},
+ links:[['inet','ispa'],['inet','ispb'],['ispb','saas',{kind:'wan'}],['ispa','atl',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:-70}],['ispb','dal',{kind:'ebgp',label:'eBGP',sub:'192.0.2.4/30',dx:70}],['atl','dal',{kind:'ibgp',label:'iBGP over WAN',sub:'loopback ↔ loopback'}],['atl','core',{kind:'ibgp',label:'iBGP',o:'v',dx:-46}],['dal','core',{kind:'ibgp',label:'iBGP over WAN',dx:30,dy:20}],['dal','dc',{kind:'lan',o:'v'}],['core','users',{kind:'lan',o:'v'}]],
+ modes:{
+  def:{label:'1 · No policy',note:'All paths have Local Preference 100 and the same AS_PATH length, so BGP falls through to <b>eBGP over iBGP</b> and <b>closest exit</b>. Atlanta users leave via ISP-A, Dallas servers via ISP-B — until the business says "all internet must pass the Atlanta firewall / proxy".',flows:[{c:'out',path:['users','core','atl','ispa','inet']},{c:'dc',path:['dc','dal','ispb','inet']}],badge:{atl:'LP 100',dal:'LP 100',core:'picks the closer exit'}},
+  lp:{label:'2 · LP 200 on ISP-A',note:'EDGE-ATL sets LP 200 on everything from ISP-A and tells its iBGP peers. EDGE-DAL now has its own path (LP 100) and Atlanta\'s (LP 200): 200 wins at step 2, before "eBGP over iBGP". Even the Dallas servers cross the WAN and leave through ISP-A.',flows:[{c:'out',path:['users','core','atl','ispa','inet']},{c:'dc',path:['dc','dal','atl','ispa','inet']}],badge:{atl:'LP 200 in from ISP-A',dal:'LP 100 · loses to 200',core:'all via EDGE-ATL'}},
+  saas:{label:'3 · SaaS exception',note:'EDGE-DAL gives only 198.51.100.0/24 LP 300. 300 beats 200 for that one prefix, so SaaS traffic from both sites uses ISP-B; everything else still uses ISP-A. Needs ISP-B to send that prefix (partial or full table) — a default route alone cannot be steered per destination.',flows:[{c:'out',path:['users','core','atl','ispa','inet']},{c:'dc',path:['dc','dal','atl','ispa','inet']},{c:'saas',path:['users','core','dal','ispb','saas']},{c:'saas',path:['dc','dal','ispb','saas']}],badge:{atl:'LP 200 in from ISP-A',dal:'SaaS prefix LP 300',core:'SaaS via DAL, rest via ATL'}},
+  down:{label:'4 · ISP-A fails',note:'The LP 200 routes disappear. Only ISP-B\'s paths (LP 100) are left and every router in AS 64500 switches to them — no change needed anywhere. Local Preference is a preference, not a pin.',flows:[{c:'out',path:['users','core','dal','ispb','inet']},{c:'dc',path:['dc','dal','ispb','inet']}],down:{links:[['ispa','atl']]},badge:{atl:'no eBGP routes',dal:'only exit left',core:'all via EDGE-DAL'}}},
+ info(k,m){const D=(h,r)=>bgpT(h,r);const T={
+   atl:{def:D('EDGE-ATL',[['*>','0.0.0.0','192.0.2.1',0,100,0,'64501 i'],['* i','','10.255.0.2',0,100,0,'64502 i']])+'<p class="note">Same LP and length → "eBGP over iBGP": its own ISP-A wins.</p>',lp:D('EDGE-ATL',[['*>','0.0.0.0','192.0.2.1',0,200,0,'64501 i']])+'<p class="note">EDGE-DAL no longer advertises its ISP-B default: its own best path is now Atlanta\'s, and iBGP only passes on best paths.</p>',saas:D('EDGE-ATL',[['*>','0.0.0.0','192.0.2.1',0,200,0,'64501 i'],['*>i','198.51.100.0/24','10.255.0.2',0,300,0,'64502 64510 i'],['*','','192.0.2.1',0,200,0,'64501 64510 i']]),down:D('EDGE-ATL',[['*>i','0.0.0.0','10.255.0.2',0,100,0,'64502 i']])},
+   dal:{def:D('EDGE-DAL',[['*>','0.0.0.0','192.0.2.5',0,100,0,'64502 i'],['* i','','10.255.0.1',0,100,0,'64501 i']]),lp:D('EDGE-DAL',[['*>i','0.0.0.0','10.255.0.1',0,200,0,'64501 i'],['*','','192.0.2.5',0,100,0,'64502 i']])+'<p class="note">Its own external path stays as backup but loses at step 2.</p>',saas:D('EDGE-DAL',[['*>i','0.0.0.0','10.255.0.1',0,200,0,'64501 i'],['*','','192.0.2.5',0,100,0,'64502 i'],['*>','198.51.100.0/24','192.0.2.5',0,300,0,'64502 64510 i']]),down:D('EDGE-DAL',[['*>','0.0.0.0','192.0.2.5',0,100,0,'64502 i']])},
+   core:{def:D('CORE-ATL',[['*>i','0.0.0.0','10.255.0.1',0,100,0,'64501 i'],['* i','','10.255.0.2',0,100,0,'64502 i']])+'<p class="note">Tie until step 8: 10.255.0.1 is closer (lower OSPF cost).</p>',lp:D('CORE-ATL',[['*>i','0.0.0.0','10.255.0.1',0,200,0,'64501 i']]),saas:D('CORE-ATL',[['*>i','0.0.0.0','10.255.0.1',0,200,0,'64501 i'],['*>i','198.51.100.0/24','10.255.0.2',0,300,0,'64502 64510 i']]),down:D('CORE-ATL',[['*>i','0.0.0.0','10.255.0.2',0,100,0,'64502 i']])},
+   ispa:{def:'<p>Sends EDGE-ATL a default (and optionally more routes). Local Preference is never sent to ISP-A: it only exists inside AS 64500.</p>',down:'<p>Link / session down: its routes are withdrawn inside AS 64500.</p>'},
+   ispb:{def:'<p>Sends EDGE-DAL a default and, for step 3, the SaaS prefix 198.51.100.0/24 (customer / partial routes).</p>'},
+   saas:{def:'<p>Hosted in AS 64510, directly connected to ISP-B: one hop shorter and faster via Dallas.</p>'}};
+  const x=T[k];return x?(x[m]||x.def):'<p class="note">End hosts: nothing to configure for BGP.</p>'}};
+
 /* ---------------- render ---------------- */
-const PAGES={basics,bestpath,dualedge};
+const PAGES={basics,bestpath,dualedge,localpref};
 function render(){const it=MENU.flatMap(g=>g[1]).find(x=>x[0]===PAGE)||MENU[0][1][0];$('main').innerHTML=`<h1 class="pt">${esc(it[1])}</h1>`+(PAGES[PAGE]?PAGES[PAGE]():soon(PAGE));nav()}
-function go(k){PAGE=k;history.replaceState(null,'','#'+k);render();window.scrollTo({top:0})}
+function go(k){PAGE=k;history.pushState(null,'','#'+k);render();window.scrollTo({top:0})}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){e.preventDefault();go(p.dataset.p);return}
   const t=e.target.closest('[data-cb]');if(t){const id=t.dataset.cb;document.querySelectorAll(`[data-cb="${id}"]`).forEach(b=>b.setAttribute('aria-selected',String(b===t)));document.querySelectorAll(`[data-cbp="${id}"]`).forEach(p=>p.hidden=p.dataset.i!==t.dataset.i);return}
   const c=e.target.closest('[data-copy]');if(c){const pre=c.parentElement.querySelector('pre');navigator.clipboard&&navigator.clipboard.writeText(pre.textContent).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy',1200)});return}
-  const d=e.target.closest('[data-dm]');if(d){DUAL.mode=d.dataset.dm;$('dtopo').innerHTML=dualTopo();const s=dualState();$('dstate').innerHTML=`<p><b>${s[0]}:</b> ${s[1]}</p>`;document.querySelectorAll('[data-dm]').forEach(b=>b.setAttribute('aria-selected',String(b===d)));return}
+  const tm=e.target.closest('[data-tm]');if(tm){const[id,k]=tm.dataset.tm.split('|');TOPO[id].mode=k;topoUpdate(id);return}
+  const tn=e.target.closest('[data-tn]');if(tn){const[id,k]=tn.dataset.tn.split('|');TOPO[id].sel=TOPO[id].sel===k?null:k;const v=$('tv-'+id);v.classList.remove('enter');v.innerHTML=topoSVG(SPECS[id]);$('tp-'+id).innerHTML=nodePanel(SPECS[id]);return}
+  const tc=e.target.closest('[data-tclose]');if(tc){const id=tc.dataset.tclose;TOPO[id].sel=null;const v=$('tv-'+id);v.classList.remove('enter');v.innerHTML=topoSVG(SPECS[id]);$('tp-'+id).innerHTML='';return}
   if(e.target.id==='gtheme'||e.target.closest('#gtheme')){const r=document.documentElement,cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('bgp-theme',r.dataset.theme)}catch(x){}}});
 document.addEventListener('change',e=>{const r=e.target;if(r.type!=='radio')return;const q=r.closest('.q'),ok=+r.value===+q.dataset.a,res=q.querySelector('.qr');res.hidden=false;res.textContent=ok?'Correct.':'Not quite.';res.style.color=`var(--${ok?'green':'red'})`;q.querySelector('.qx').hidden=false});
 try{const t=localStorage.getItem('bgp-theme');if(t)document.documentElement.dataset.theme=t}catch(x){}
+window.addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(k&&k!==PAGE&&MENU.flatMap(g=>g[1]).some(x=>x[0]===k)){PAGE=k;render();window.scrollTo({top:0})}});
 PAGE=(location.hash||'#basics').slice(1);if(!MENU.flatMap(g=>g[1]).some(x=>x[0]===PAGE))PAGE='basics';render();
 
 </script>
