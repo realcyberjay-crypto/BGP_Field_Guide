@@ -445,6 +445,7 @@ textarea,label.f input,.bar input{background-color:light-dark(rgba(255,255,255,.
 .lg-empty{padding:24px;text-align:center;color:var(--mute)}
 </style>
 <style>
+:root{--violet:#7c3aed}@media(prefers-color-scheme:dark){:root{--violet:#a78bfa}}[data-theme=dark]{--violet:#a78bfa}[data-theme=light]{--violet:#7c3aed}
 .wrapx{max-width:1180px;margin:0 auto;padding:22px}
 h1.pt{font-size:30px;margin:8px 0 10px;letter-spacing:-.02em}
 .lede{font-size:16.5px;line-height:1.6;max-width:900px;color:var(--ink2,var(--ink))}
@@ -488,7 +489,7 @@ pre.mini{margin:6px 0 0;padding:12px 14px;border-radius:10px;background:light-da
 <script>
 /* ================= fluid topology engine (FortiGate Health style) ================= */
 const TOPO={};/* per-diagram state: {mode, sel} */
-const FCOL={out:'#3b82f6',in:'#22c55e',dc:'#f97316',saas:'#ec4899',bk:'#a855f7'};
+const FCOL={out:'#3b82f6',in:'#22c55e',dc:'#f97316',saas:'#ec4899',bk:'#a855f7',adv:'#eab308',atk:'#ef4444',alt:'#14b8a6'};
 const KC={router:'accent',isp:'indigo',lan:'teal',host:'slate',saas:'pink',core:'violet',fw:'red',cloudsvc:'blue'};
 const svgTx=(x,y,t,c='',w=600,a='')=>`<text x="${x}" y="${y}" class="${c}" font-weight="${w}"${a?` text-anchor="${a}"`:''}>${esc(t)}</text>`;
 function anchor(A,B,f){const ax=A.x+A.w/2,ay=A.y+A.h/2,bx=B.x+B.w/2,by=B.y+B.h/2,dx=bx-ax,dy=by-ay;
@@ -499,8 +500,8 @@ function bez(A,B,f){const[[x1,y1],[x2,y2],o]=anchor(A,B,f);if(o==='v'){const k=(
 function topoSVG(S){const st=TOPO[S.id],M=S.modes[st.mode],N=S.nodes,down=M.down||{},dn=new Set(down.nodes||[]),dl=new Set((down.links||[]).map(x=>x.join('|')));
   const isDown=(a,b)=>dl.has(a+'|'+b)||dl.has(b+'|'+a)||dn.has(a)||dn.has(b);
   let L='',F='',ND='',LB='';
-  for(const l of S.links){const A=N[l[0]],B=N[l[1]],o=l[2]||{},z=bez(A,B,o.o),d=`M${z.s[0]} ${z.s[1]} ${z.d}`,off=isDown(l[0],l[1]),col=off?'var(--red)':o.kind==='ibgp'?'var(--violet)':o.kind==='ebgp'?'var(--accent)':'var(--line)';
-    L+=`<path class="${off||o.kind==='ibgp'?'':'dr'}" pathLength="1" d="${d}" stroke="${col}" stroke-width="${o.kind==='lan'?2:2.6}" fill="none"${off?' stroke-dasharray="6 6" opacity=".55"':o.kind==='ibgp'?' stroke-dasharray="7 5"':''}/>`;
+  for(const l of S.links){const A=N[l[0]],B=N[l[1]],o=l[2]||{},z=bez(A,B,o.o),d=`M${z.s[0]} ${z.s[1]} ${z.d}`,off=isDown(l[0],l[1]),col=off?'var(--red)':o.kind==='ibgp'?'var(--violet)':o.kind==='ebgp'?'var(--accent)':o.kind==='vpn'?'var(--amber)':o.kind==='wan'?'var(--slate)':'var(--line)';
+    L+=`<path class="${off||o.kind==='ibgp'?'':'dr'}" pathLength="1" d="${d}" stroke="${col}" stroke-width="${o.kind==='lan'?2:2.6}" fill="none"${off?' stroke-dasharray="6 6" opacity=".55"':o.kind==='ibgp'?' stroke-dasharray="7 5"':o.kind==='vpn'?' stroke-dasharray="3 5"':o.kind==='wan'?' stroke-opacity=".6"':''}/>`;
     if(o.kind!=='lan')L+=`<circle cx="${z.s[0]}" cy="${z.s[1]}" r="4.5" fill="var(--panel)" stroke="${col}" stroke-width="2.2"/><circle cx="${z.e[0]}" cy="${z.e[1]}" r="4.5" fill="var(--panel)" stroke="${col}" stroke-width="2.2"/>`;
     if(o.label){const t1=o.label,t2=o.sub||'',tw=Math.max(t1.length*6.6,t2.length*6.2)+20,mx=z.m[0]+(o.dx||0),my=z.m[1]+(o.dy||0);
       LB+=`<g class="nd lpill"><rect x="${mx-tw/2}" y="${my-(t2?18:12)}" width="${tw}" height="${t2?36:24}" rx="12" fill="var(--panel)" stroke="${col}" stroke-opacity=".55" filter="url(#tsh)"/>${svgTx(mx,my+(t2?-2:4),t1,'tl',700,'middle')}${t2?svgTx(mx,my+12,t2,'ts',500,'middle'):''}${off?svgTx(mx+tw/2-2,my-14,'✕','tx',800,'end'):''}</g>`}}
@@ -511,7 +512,7 @@ function topoSVG(S){const st=TOPO[S.id],M=S.modes[st.mode],N=S.nodes,down=M.down
     if(n.kind==='internet'){ND+=`<g class="nd tnode" data-tn="${S.id}|${k}" style="--i:${i++}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.h/2}" fill="url(#tnet)" filter="url(#tsh2)" ${sel?'stroke="var(--amber)" stroke-width="3"':''}/><circle cx="${n.x+30}" cy="${n.y+n.h/2}" r="13" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M${n.x+17} ${n.y+n.h/2}h26M${n.x+30} ${n.y+n.h/2-13}c5 5 5 21 0 26M${n.x+30} ${n.y+n.h/2-13}c-5 5-5 21 0 26" stroke="#fff" stroke-width="1.4" fill="none"/>${svgTx(n.x+54,n.y+n.h/2-1,n.t,'tw',700)}${n.s?svgTx(n.x+54,n.y+n.h/2+15,n.s,'tw2',500):''}</g>`;continue}
     ND+=`<g class="nd tnode${off?' off':''}${sel?' sel':''}" data-tn="${S.id}|${k}" style="--i:${i++}"><title>${esc(n.t)} — click for details</title><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="16" fill="url(#tgl)" stroke="${off?'var(--red)':sel?'var(--amber)':c}" stroke-width="${sel?3:1.5}" filter="url(#tsh2)"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="5" rx="2.5" fill="${off?'var(--red)':c}"/>`;
     ND+=svgTx(n.x+14,n.y+25,n.t,'tnt',750)+(n.tag?svgTx(n.x+n.w-12,n.y+24,n.tag,'ts',600,'end'):'');
-    const lines=[...(n.l||[]),...(badge?[badge]:[])];lines.forEach((t,j)=>{ND+=svgTx(n.x+14,n.y+43+j*16,t,j===lines.length-1&&badge?'tb'+(off?' tbad':''):'ti',j===lines.length-1&&badge?650:500)});
+    const lines=[...(n.l||[]),...(badge?[badge]:[])];lines.forEach((t,j)=>{const b=j===lines.length-1&&badge,est=String(t).length*(b?6.5:6.95),mx=n.w-26;let tx=svgTx(n.x+14,n.y+43+j*16,t,b?'tb'+(off?' tbad':''):'ti',b?650:500);if(est>mx)tx=tx.replace('<text ',`<text textLength="${mx}" lengthAdjust="spacingAndGlyphs" `);ND+=tx});
     if(off)ND+=svgTx(n.x+n.w-12,n.y+n.h-10,'DOWN','tbad',800,'end');ND+='</g>'}
   const mk=Object.entries(FCOL).map(([k,c])=>`<marker id="tah-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('');
   const defs=`<defs>${mk}<linearGradient id="tgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--panel)"/><stop offset="1" style="stop-color:var(--panel2)"/></linearGradient><linearGradient id="tnet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--indigo)"/></linearGradient><filter id="tsh" x="-10%" y="-40%" width="120%" height="180%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".1"/></filter><filter id="tsh2" x="-15%" y="-20%" width="130%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-opacity=".12"/></filter></defs>`;
@@ -520,7 +521,7 @@ function topoCard(S){if(!TOPO[S.id])TOPO[S.id]={mode:Object.keys(S.modes)[0],sel
   const used=[...new Set(Object.values(S.modes).flatMap(m=>(m.flows||[]).map(f=>f.c)))];
   return `<div class="card tcard" id="tc-${S.id}"><div class="thead"><h2>${esc(S.title)}</h2><div class="ttabs" role="tablist">${Object.entries(S.modes).map(([k,m])=>`<button class="ttab" data-tm="${S.id}|${k}" aria-selected="${st.mode===k}">${esc(m.label)}</button>`).join('')}</div></div>
   <div class="tscroll enter" id="tv-${S.id}">${topoSVG(S)}</div>
-  <div class="legend">${used.map(c=>`<span><i class="lg" style="background:${FCOL[c]}"></i>${esc(S.flowNames[c]||c)}</span>`).join('')}<span><i class="lg" style="background:var(--accent)"></i>eBGP</span><span><i class="lg dash" style="border-color:var(--violet)"></i>iBGP</span><span><i class="lg dash" style="border-color:var(--red)"></i>down</span><span class="note">Click a device to see its BGP table in this situation.</span></div>
+  <div class="legend">${used.map(c=>`<span><i class="lg" style="background:${FCOL[c]}"></i>${esc(S.flowNames[c]||c)}</span>`).join('')}<span><i class="lg" style="background:var(--accent)"></i>eBGP</span><span><i class="lg dash" style="border-color:var(--violet)"></i>iBGP</span>${S.vpn?'<span><i class="lg dash" style="border-color:var(--amber)"></i>IPsec tunnel</span>':''}<span><i class="lg dash" style="border-color:var(--red)"></i>down</span><span class="note">Click a device to see its BGP table in this situation.</span></div>
   <div class="verdict" style="margin-top:12px"><p><b>${esc(M.label)}:</b> ${M.note}</p></div>
   <div id="tp-${S.id}">${nodePanel(S)}</div></div>`}
 function nodePanel(S){const st=TOPO[S.id];if(!st.sel)return '';const n=S.nodes[st.sel];const h=S.info(st.sel,st.mode);if(!h)return '';return `<div class="tpanel"><div class="tph"><b>${esc(n.t)}</b><span class="note">${esc(S.modes[st.mode].label)}</span><button class="xbtn" data-tclose="${S.id}" aria-label="Close">✕</button></div>${h}</div>`}
@@ -534,11 +535,11 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ---------------- menu ---------------- */
 const MENU=[
  ['Start',[['basics','BGP basics','book',1],['bestpath','Best-path order','list',1]]],
- ['Attributes',[['weight','Weight','scale',0],['localpref','Local Preference','up',1],['aspath','AS_PATH prepend','chain',0],['med','MED','down',0],['origin','Origin','seed',0],['community','Communities','tag',0],['nexthop','Next-hop-self','arrow',0]]],
- ['Real-world scenarios',[['dualedge','Two edge routers, active / standby','pair',1],['oneedge','One router, two ISPs','fork',0],['actact','Active / active load sharing','split',0],['carrier','eBGP to a carrier','globe',0],['mpls','MPLS L3VPN branches','grid',0],['cloud','Cloud: AWS, Azure, Google','cloud',0],['rr','Route reflectors vs full mesh','hub',0],['condef','Conditional default route','cond',0],['vpnbk','IPsec VPN backup over BGP','lock',0]]],
- ['Securing BGP',[['secure','Protect your prefixes','shield',0]]],
- ['Troubleshooting',[['trouble','Stuck sessions & missing routes','wrench',0]]],
- ['Tools',[['designer','Config designer','pen',0]]]];
+ ['Attributes',[['weight','Weight','scale',1],['localpref','Local Preference','up',1],['aspath','AS_PATH prepend','chain',1],['med','MED','down',1],['origin','Origin','seed',1],['community','Communities','tag',1],['nexthop','Next-hop-self','arrow',1]]],
+ ['Real-world scenarios',[['dualedge','Two edge routers, active / standby','pair',1],['oneedge','One router, two ISPs','fork',1],['actact','Active / active load sharing','split',1],['carrier','eBGP to a carrier','globe',1],['mpls','MPLS L3VPN branches','grid',1],['cloud','Cloud: AWS, Azure, Google','cloud',1],['rr','Route reflectors vs full mesh','hub',1],['condef','Conditional default route','cond',1],['vpnbk','IPsec VPN backup over BGP','lock',1]]],
+ ['Securing BGP',[['secure','Protect your prefixes','shield',1]]],
+ ['Troubleshooting',[['trouble','Stuck sessions & missing routes','wrench',1]]],
+ ['Tools',[['designer','Config designer','pen',1]]]];
 const IC={book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',scale:'<path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6h6zM18 8l-3 6h6z"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',chain:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',seed:'<circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',arrow:'<path d="M4 12h14M13 6l6 6-6 6"/>',pair:'<rect x="3" y="9" width="7" height="6" rx="1.5"/><rect x="14" y="9" width="7" height="6" rx="1.5"/><path d="M10 12h4M6.5 9V5M17.5 9V5"/>',fork:'<path d="M12 21v-8M12 13L5 5M12 13l7-8"/>',split:'<path d="M4 12h6l4-6h6M10 12l4 6h6"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',cloud:'<path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 18 18z"/>',hub:'<circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="19" r="2"/><path d="M6 6l4 4M18 6l-4 4M6 18l4-4M18 18l-4-4"/>',cond:'<path d="M4 6h8l4 6-4 6H4z"/><path d="M16 12h4"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/>'};
 const svgI=k=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 let PAGE='basics';
@@ -555,6 +556,7 @@ const table=(head,rows)=>`<div class="scroll"><table class="stack"><thead><tr>${
 /* ---------------- BASICS ---------------- */
 function basics(){return `
 <p class="lede">BGP is how networks that belong to different organisations tell each other which IP prefixes they can reach. Inside your company OSPF or EIGRP finds the fastest path; between companies BGP picks a path by <b>policy</b> — what you and your providers prefer — not by speed.</p>
+<div style="margin-bottom:14px">${topoCard(SPECS.bas)}</div>
 <div class="grid2">
 ${card('When you need BGP',`<ul class="ul"><li><b>Two or more internet providers</b> and you want failover or control over which one is used.</li><li><b>Your own public IP block</b> that must stay reachable if a provider fails.</li><li><b>MPLS / SD-WAN</b> where the provider exchanges your branch routes with BGP.</li><li><b>Cloud private links</b>: AWS Direct Connect, Azure ExpressRoute, Google Cloud Interconnect all use BGP.</li><li><b>Large internal networks</b> (data centres, EVPN fabrics, very large WANs).</li></ul>${tip('One provider and no public block of your own? A static default route is usually enough — BGP adds nothing.','amber')}`)}
 ${card('The 30-second version',`<ul class="ul"><li>Runs over <b>TCP port 179</b>. No TCP session, no BGP.</li><li>Each organisation has an <b>AS number</b> (public, or private 64512–65534 / 4200000000–4294967294).</li><li>Neighbours are configured by hand (<code>neighbor x.x.x.x remote-as N</code>) — nothing is discovered automatically.</li><li>Routes carry <b>attributes</b> (AS_PATH, Local Preference, MED…). You steer traffic by changing them.</li><li>BGP only advertises what you tell it to (<code>network</code> statements or redistribution) and what your filters allow.</li></ul>`)}
@@ -574,7 +576,7 @@ ${quiz('qb',[{q:'A neighbour is stuck in <b>Active</b>. What is the most likely 
 
 /* ---------------- BEST PATH ---------------- */
 function bestpath(){const S=[['Weight','higher','Cisco only, local to the router, not advertised. Default 0, or 32768 for routes this router originates.'],['Local Preference','higher','shared inside your AS. Default 100.'],['Locally originated','yes','routes from network / redistribute / aggregate on this router.'],['AS_PATH length','shorter','prepending makes a path look longer.'],['Origin','IGP < EGP < incomplete','i beats ? (redistributed).'],['MED','lower','compared only between paths from the <b>same</b> neighbour AS (unless always-compare-med).'],['eBGP over iBGP','eBGP','a route learned from a provider beats the same route learned from your other router.'],['IGP metric to next hop','lower','closest exit (hot-potato).'],['Oldest eBGP path','older','stability: avoids flapping between equal paths.'],['Router ID','lower','tie-breaker.'],['Neighbour address','lower','final tie-breaker.']];
-  return `<p class="lede">When a router has two or more paths to the same prefix it walks down this list and stops at the first step where the paths differ. Everything below that step is ignored.</p>`+card('',`<ol class="bp">${S.map(([a,b,c],i)=>`<li><span class="n">${i+1}</span><div><b>${a}</b> <span class="pill">${b} wins</span><br><small>${c}</small></div></li>`).join('')}</ol>${tip('A memory aid: <b>W</b>e <b>L</b>ove <b>O</b>ranges <b>AS</b> <b>O</b>ranges <b>M</b>ean <b>P</b>ure <b>R</b>efreshment — Weight, Local pref, Originated, AS_PATH, Origin, MED, Paths (eBGP over iBGP), Router ID.')}<p class="note">Before any of this, the next hop must be reachable and the path must not be filtered. <code>show ip bgp &lt;prefix&gt;</code> lists every path and marks the winner with <b>best</b> (and <b>&gt;</b> in the table view).</p>`)}
+  return `<p class="lede">When a router has two or more paths to the same prefix it walks down this list and stops at the first step where the paths differ. Everything below that step is ignored.</p>`+card('',`<ol class="bp">${S.map(([a,b,c],i)=>`<li><span class="n">${i+1}</span><div><b>${a}</b> <span class="pill">${b} wins</span><br><small>${c}</small></div></li>`).join('')}</ol>${tip('A memory aid: <b>W</b>e <b>L</b>ove <b>O</b>ranges <b>AS</b> <b>O</b>ranges <b>M</b>ean <b>P</b>ure <b>R</b>efreshment — Weight, Local pref, Originated, AS_PATH, Origin, MED, Paths (eBGP over iBGP), Router ID.')}<p class="note">Before any of this, the next hop must be reachable and the path must not be filtered. <code>show ip bgp &lt;prefix&gt;</code> lists every path and marks the winner with <b>best</b> (and <b>&gt;</b> in the table view).</p>`)+`<div style="margin-top:14px">${topoCard(SPECS.bp)}</div>`}
 
 /* ---------------- SCENARIO: two edge routers active / standby ---------------- */
 
@@ -893,9 +895,1350 @@ SPECS.lp={id:'lp',title:'Topology — click a step, then a router',W:960,H:700,d
    saas:{def:'<p>Hosted in AS 64510, directly connected to ISP-B: one hop shorter and faster via Dallas.</p>'}};
   const x=T[k];return x?(x[m]||x.def):'<p class="note">End hosts: nothing to configure for BGP.</p>'}};
 
+/* ---------------- shared chapter layout ---------------- */
+/* o = {lede, intro:[[title,html]], spec, cfgNote, cfg:[[tab,code,note]], ver:[[tab,code,note]], mist:[html], useT, useH, use:[[a,b]], extra, quiz:[] } */
+function chap(o){const id=o.spec;let h=`<p class="lede">${o.lede}</p>`;
+  if(o.intro)h+=`<div class="grid2">${o.intro.map(c=>card(c[0],c[1])).join('')}</div>`;
+  if(o.pre)h+=o.pre;
+  if(id)h+=`<div style="margin-top:14px">${topoCard(SPECS[id])}</div>`;
+  if(o.cfg)h+=card(o.cfgT||'Configuration (Cisco IOS-XE)',(o.cfgNote?`<p class="note" style="margin-top:0">${o.cfgNote}</p>`:'')+codeBlock(id+'c',o.cfg),' style="margin-top:14px"');
+  if(o.ver)h+=card('Verify',codeBlock(id+'v',o.ver),' style="margin-top:14px"');
+  if(o.mist||o.use)h+=`<div class="grid2" style="margin-top:14px">${o.mist?card('Common mistakes','<ul class="ul">'+o.mist.map(x=>'<li>'+x+'</li>').join('')+'</ul>'):''}${o.use?card(o.useT||'Quick reference',table(o.useH||['Need','Use'],o.use)):''}</div>`;
+  if(o.extra)h+=o.extra;
+  if(o.quiz)h+=quiz('q'+id,o.quiz);
+  return h}
+/* info helper: T[node] = html | {mode:html, _:fallback} */
+function mkInfo(T){return (k,m)=>{const x=T[k];if(!x)return '<p class="note">Nothing BGP-specific on this device — it just forwards to its gateway.</p>';return typeof x==='string'?x:(x[m]!==undefined?x[m]:x._||'')}}
+const lk=(k,t)=>`<a href="#${k}" data-p="${k}">${t}</a>`;
+const mini=t=>`<pre class="mini">${esc(t)}</pre>`;
+const nt=t=>`<p class="note">${t}</p>`;
+
+/* ======================= START: diagrams for basics + best path ======================= */
+SPECS.bas={id:'bas',title:'How routes move — click a step, then a router',W:900,H:600,defSel:'r1',flowNames:{adv:'Route advertisement (control plane)',out:'User traffic'},
+ nodes:{isp:{kind:'isp',x:330,y:16,w:240,h:72,t:'ISP-A',tag:'AS 64501',l:['sends 0.0.0.0/0']},
+  r1:{kind:'router',x:110,y:170,w:220,h:86,t:'R1',tag:'AS 64500',l:['eBGP to ISP-A','iBGP to R2']},
+  r2:{kind:'router',x:570,y:170,w:220,h:86,t:'R2',tag:'AS 64500',l:['iBGP to R1 and CORE']},
+  core:{kind:'core',x:570,y:350,w:220,h:76,t:'CORE',tag:'AS 64500',l:['iBGP to R2 only']},
+  users:{kind:'host',x:330,y:500,w:240,h:62,t:'Users',l:['10.20.0.0/16']}},
+ links:[['isp','r1',{kind:'ebgp',label:'eBGP',sub:'TCP 179 · TTL 1',dx:-30}],['r1','r2',{kind:'ibgp',label:'iBGP',sub:'loopbacks'}],['r2','core',{kind:'ibgp',label:'iBGP',o:'v',dx:40}],['core','users',{kind:'lan'}],['r1','users',{kind:'lan'}]],
+ modes:{
+  ebgp:{label:'1 · eBGP learns',note:'ISP-A sends its default route in an UPDATE. R1 checks it against its inbound policy, stores it with AS_PATH <code>64501</code> and makes it best (only path).',flows:[{c:'adv',path:['isp','r1']}],badge:{r1:'*> 0.0.0.0 via ISP-A'}},
+  ibgp:{label:'2 · iBGP passes on',note:'R1 passes its <b>best</b> path to its iBGP neighbour R2. The AS_PATH stays <code>64501</code> (iBGP does not add your AS) and the next hop stays ISP-A\'s address unless R1 uses <b>next-hop-self</b>.',flows:[{c:'adv',path:['isp','r1','r2']}],badge:{r1:'*> 0.0.0.0',r2:'*>i 0.0.0.0 via R1'}},
+  split:{label:'3 · iBGP split-horizon',note:'R2 learned the route from an iBGP peer, so it will <b>not</b> pass it to another iBGP peer (loop prevention inside one AS). CORE never hears about it. Fix: full mesh (CORE peers with R1 too) or a '+lk('rr','route reflector')+'.',flows:[{c:'adv',path:['isp','r1','r2']}],badge:{r2:'will not tell CORE',core:'no default route!'}},
+  out:{label:'4 · Our prefix goes out',note:'R1 has <code>network 203.0.113.0 mask 255.255.255.0</code> and that exact route is in its routing table (often a static to Null0). It advertises it to ISP-A, adding AS 64500 to the AS_PATH. Return traffic can now find us.',flows:[{c:'adv',path:['r1','isp']},{c:'out',path:['users','r1','isp']}],badge:{r1:'advertises 203.0.113.0/24',isp:'sees path "64500"'}}},
+ info:mkInfo({r1:{ebgp:bgpT('R1',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i']]),ibgp:bgpT('R1',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i']]),split:bgpT('R1',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i']]),out:bgpT('R1',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']])+nt('Weight 32768 and next hop 0.0.0.0 = originated by this router.')},
+  r2:{ebgp:nt('Nothing yet.'),_:bgpT('R2',[['*>i','0.0.0.0','10.255.0.1',0,100,0,'64501 i']])+nt('With next-hop-self on R1; otherwise the next hop would be 192.0.2.1.')},
+  core:{split:mini('CORE# show ip bgp\n% BGP table is empty')+nt('An iBGP-learned route is never re-advertised to another iBGP peer.'),_:nt('iBGP peer of R2 only.')},
+  isp:{out:bgpT('ISP-A',[['*>','203.0.113.0/24','192.0.2.2',0,'',0,'64500 i']]),_:nt('Sends a default route (or the full table) to its customer.')}})};
+
+SPECS.bp={id:'bp',title:'Same prefix, two paths — which step decides?',W:900,H:560,defSel:'r1',flowNames:{out:'R1 → 198.51.100.0/24'},
+ nodes:{dst:{kind:'saas',x:340,y:16,w:220,h:70,t:'Destination',tag:'AS 64510',l:['198.51.100.0/24']},
+  ispa:{kind:'isp',x:100,y:140,w:220,h:70,t:'ISP-A',tag:'AS 64501'},ispb:{kind:'isp',x:580,y:140,w:220,h:70,t:'ISP-B',tag:'AS 64502'},
+  r1:{kind:'router',x:100,y:290,w:220,h:86,t:'R1',tag:'path A: eBGP'},r2:{kind:'router',x:580,y:290,w:220,h:86,t:'R2',tag:'path B: via iBGP'},
+  users:{kind:'host',x:100,y:460,w:220,h:62,t:'Users',l:['default gateway R1']}},
+ links:[['dst','ispa'],['dst','ispb'],['ispa','r1',{kind:'ebgp',label:'eBGP',dx:-40}],['ispb','r2',{kind:'ebgp',label:'eBGP',dx:40}],['r1','r2',{kind:'ibgp',label:'iBGP'}],['r1','users',{kind:'lan',o:'v'}]],
+ modes:{
+  eq:{label:'All equal',note:'Same Weight, LP, AS_PATH length, origin. Step 7 decides: <b>eBGP over iBGP</b> — R1 uses its own ISP-A.',flows:[{c:'out',path:['users','r1','ispa','dst']}],badge:{r1:'step 7: eBGP wins'}},
+  as:{label:'AS_PATH shorter on B',note:'Path A is <code>64501 64511 64510</code>, path B <code>64502 64510</code>. Step 4: shorter AS_PATH wins, even though B is iBGP.',flows:[{c:'out',path:['users','r1','r2','ispb','dst']}],badge:{r1:'step 4: 2 hops < 3 hops'}},
+  lp:{label:'LP 150 on A',note:'R1 sets Local Preference 150 on routes from ISP-A. Step 2 beats the shorter AS_PATH of path B — and R2 learns it too and uses R1.',flows:[{c:'out',path:['users','r1','ispa','dst']}],badge:{r1:'step 2: LP 150 > 100'}},
+  wt:{label:'Weight beats LP',note:'Someone set <code>neighbor 10.255.0.2 weight 500</code> on R1. Weight (step 1) is checked before Local Preference, so R1 uses path B again — on R1 only.',flows:[{c:'out',path:['users','r1','r2','ispb','dst']}],badge:{r1:'step 1: weight 500'}}},
+ info:mkInfo({r1:{eq:bgpT('R1',[['*>','198.51.100.0/24','192.0.2.1',0,'',0,'64501 64510 i'],['* i','','10.255.0.2',0,100,0,'64502 64510 i']]),as:bgpT('R1',[['*','198.51.100.0/24','192.0.2.1',0,'',0,'64501 64511 64510 i'],['*>i','','10.255.0.2',0,100,0,'64502 64510 i']]),lp:bgpT('R1',[['*>','198.51.100.0/24','192.0.2.1',0,150,0,'64501 64511 64510 i'],['* i','','10.255.0.2',0,100,0,'64502 64510 i']]),wt:bgpT('R1',[['*','198.51.100.0/24','192.0.2.1',0,150,0,'64501 64511 64510 i'],['*>i','','10.255.0.2',0,100,500,'64502 64510 i']])}})};
+
+/* ======================= WEIGHT ======================= */
+SPECS.wt={id:'wt',title:'One router, two uplinks — click a step, then a device',W:900,H:640,defSel:'edge',flowNames:{out:'Users → internet',saas:'Users → partner app'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  partner:{kind:'saas',x:680,y:16,w:200,h:70,t:'Partner app',tag:'AS 64510',l:['198.51.100.0/24']},
+  ispa:{kind:'isp',x:90,y:130,w:230,h:72,t:'ISP-A',tag:'AS 64501',l:['1 Gb · main link']},
+  ispb:{kind:'isp',x:580,y:130,w:230,h:72,t:'ISP-B',tag:'AS 64502',l:['200 Mb · peers with partner']},
+  edge:{kind:'router',x:330,y:290,w:240,h:92,t:'EDGE',tag:'AS 64500',l:['Gi0/0/0 192.0.2.2 → ISP-A','Gi0/0/1 192.0.2.6 → ISP-B']},
+  fw:{kind:'host',x:330,y:440,w:240,h:62,t:'Firewall',l:['outside 10.0.0.2 · NAT']},
+  users:{kind:'host',x:330,y:550,w:240,h:62,t:'Users',l:['10.20.0.0/16']}},
+ links:[['inet','ispa'],['inet','ispb'],['inet','partner',{kind:'wan'}],['ispb','partner',{kind:'wan'}],['ispa','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:-60}],['ispb','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.4/30',dx:60}],['edge','fw',{kind:'lan'}],['fw','users',{kind:'lan'}]],
+ modes:{
+  def:{label:'1 · No policy',note:'Both ISPs send a default route: everything ties until step 9, <b>oldest eBGP path</b> — internet traffic uses whichever session came up first (here ISP-A; after a reload it may be ISP-B). The partner prefix is 2 AS hops via ISP-B and 3 via ISP-A, so step 4 sends it to the small link.',flows:[{c:'out',path:['users','fw','edge','ispa','inet']},{c:'saas',path:['users','fw','edge','ispb','partner']}],badge:{edge:'oldest path · partner: shorter'}},
+  wt:{label:'2 · Weight 200 on ISP-A',note:'<code>neighbor 192.0.2.1 weight 200</code>: every route from ISP-A gets weight 200, step 1. AS_PATH is never looked at — even the partner prefix now takes the longer path through ISP-A. Deterministic, and nothing changes on any other router.',flows:[{c:'out',path:['users','fw','edge','ispa','inet']},{c:'saas',path:['users','fw','edge','ispa','inet','partner']}],badge:{edge:'ISP-A routes: weight 200'}},
+  pre:{label:'3 · Exception per prefix',note:'A route-map on ISP-B gives only 198.51.100.0/24 weight 300. Internet stays on ISP-A (200 &gt; 0), the partner app goes to ISP-B (300 &gt; 200). A <code>set weight</code> in a route-map overrides the neighbour weight.',flows:[{c:'out',path:['users','fw','edge','ispa','inet']},{c:'saas',path:['users','fw','edge','ispb','partner']}],badge:{edge:'partner: weight 300 via B'}},
+  down:{label:'4 · ISP-A fails',note:'The weight-200 routes disappear with the session. ISP-B\'s routes (weight 0, or 300 for the partner) are all that is left and they are used straight away. Weight is a preference, not a pin.',flows:[{c:'out',path:['users','fw','edge','ispb','inet']},{c:'saas',path:['users','fw','edge','ispb','partner']}],down:{links:[['ispa','edge']]},badge:{edge:'only ISP-B left'}}},
+ info:mkInfo({edge:{def:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i'],['*','','192.0.2.5',0,'',0,'64502 i'],['*','198.51.100.0/24','192.0.2.1',0,'',0,'64501 64511 64510 i'],['*>','','192.0.2.5',0,'',0,'64502 64510 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']]),
+   wt:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.1',0,'',200,'64501 i'],['*','','192.0.2.5',0,'',0,'64502 i'],['*>','198.51.100.0/24','192.0.2.1',0,'',200,'64501 64511 64510 i'],['*','','192.0.2.5',0,'',0,'64502 64510 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']]),
+   pre:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.1',0,'',200,'64501 i'],['*','','192.0.2.5',0,'',0,'64502 i'],['*','198.51.100.0/24','192.0.2.1',0,'',200,'64501 64511 64510 i'],['*>','','192.0.2.5',0,'',300,'64502 64510 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']]),
+   down:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.5',0,'',0,'64502 i'],['*>','198.51.100.0/24','192.0.2.5',0,'',300,'64502 64510 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']])},
+  ispa:{down:nt('Session down — its routes are removed from EDGE.'),_:nt('Sends a default route and the full table. Never sees the weight: it is local to EDGE.')},
+  ispb:nt('Sends a default and the partner prefix 198.51.100.0/24 (it peers directly with AS 64510).'),
+  fw:mini('FW: route 0.0.0.0/0 → 10.0.0.1 (EDGE)\nNAT users to 203.0.113.10'),
+  partner:nt('Hosted in AS 64510. Path via ISP-B: 64502 64510 · via ISP-A: 64501 64511 64510.')})};
+
+const WTCFG=`hostname EDGE
+!
+interface GigabitEthernet0/0/0
+ description ISP-A
+ ip address 192.0.2.2 255.255.255.252
+!
+interface GigabitEthernet0/0/1
+ description ISP-B
+ ip address 192.0.2.6 255.255.255.252
+!
+interface GigabitEthernet0/0/2
+ description Firewall outside
+ ip address 10.0.0.1 255.255.255.252
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+ip prefix-list PARTNER seq 5 permit 198.51.100.0/24
+!
+! step 3: exception for one prefix
+!!route-map ISPB-IN permit 10
+!! match ip address prefix-list PARTNER
+!! set weight 300
+!!route-map ISPB-IN permit 20
+!
+route-map OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ bgp log-neighbor-changes
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 192.0.2.1 description ISP-A
+ neighbor 192.0.2.5 remote-as 64502
+ neighbor 192.0.2.5 description ISP-B
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+  neighbor 192.0.2.1 activate
+!!  neighbor 192.0.2.1 weight 200
+  neighbor 192.0.2.1 route-map OUT out
+  neighbor 192.0.2.5 activate
+!!  neighbor 192.0.2.5 route-map ISPB-IN in
+  neighbor 192.0.2.5 route-map OUT out
+ exit-address-family
+!
+ip route 203.0.113.0 255.255.255.0 Null0
+ip route 10.20.0.0 255.255.0.0 10.0.0.2`;
+function pgWeight(){return chap({spec:'wt',
+ lede:`<b>Weight</b> is a Cisco-only value that decides the exit on <b>one router</b>. It is the very first best-path step, higher wins, default <b>0</b> (32768 for routes the router originates itself), and it is <b>never advertised</b> to anyone — not even your own iBGP neighbours. Use it when a single router has two uplinks and you want a clear, local rule.`,
+ intro:[['The customer',`<p>A branch office, AS 64500, with one edge router and two providers:</p><ul class="ul"><li><b>ISP-A</b> 1 Gb — should carry everything.</li><li><b>ISP-B</b> 200 Mb — backup, but it peers directly with the <b>partner app</b> (198.51.100.0/24), which is much faster that way.</li><li>A firewall does NAT behind the router; users never see BGP.</li></ul>`],
+  ['Weight at a glance',table(['',''],[['Better','higher (0–65535)'],['Default','0 learned · 32768 locally originated'],['Scope','this router only — not sent over iBGP or eBGP'],['Checked','step 1, before Local Preference'],['Set with','<code>neighbor X weight N</code> or <code>set weight N</code> in an inbound route-map'],['Platform','Cisco (and some others) — not in the RFC']])]],
+ cfgNote:'Highlighted lines are the Weight policy. Step 2 needs only the neighbour weight; step 3 adds the route-map.',
+ cfg:[['EDGE',WTCFG,'<b>permit 20</b> with no match keeps every other ISP-B route — a route-map ends with an implicit deny.']],
+ ver:[['Best path',`EDGE# show ip bgp 198.51.100.0
+BGP routing table entry for 198.51.100.0/24, version 14
+Paths: (2 available, best #2, table default)
+  64501 64511 64510
+    192.0.2.1 from 192.0.2.1 (192.0.2.1)
+      Origin IGP, localpref 100, weight 200, valid, external
+  64502 64510
+    192.0.2.5 from 192.0.2.5 (192.0.2.5)
+      Origin IGP, localpref 100, weight 300, valid, external, best`,'Weight is shown per path. The highest weight wins before AS_PATH length is looked at.'],
+  ['Apply change',`EDGE# clear ip bgp 192.0.2.1 soft in
+EDGE# clear ip bgp 192.0.2.5 soft in
+EDGE# show ip bgp neighbors 192.0.2.5 routes`,'Weight changes only affect routes received after the change — refresh softly (no session reset).'],
+  ['Forwarding',`EDGE# show ip route 198.51.100.0
+Routing entry for 198.51.100.0/24
+  Known via "bgp 64500", distance 20, metric 0
+  * 192.0.2.5, from 192.0.2.5`,'Always confirm the RIB, not just the BGP table.']],
+ mist:['<b>Expecting other routers to follow</b>: weight is never advertised. With two edge routers use '+lk('localpref','Local Preference')+'.','<b>Weight and LP both set</b>: weight wins on that router, LP on the rest — confusing results.','<b>neighbor weight</b> applies to every route from that neighbour, including ones you wanted to leave alone.','<b>No soft refresh</b> after the change.','<b>Missing empty permit</b> at the end of the route-map drops all other routes from that ISP.','<b>Inbound traffic</b>: weight only changes how <i>you</i> leave. For the way back use '+lk('aspath','AS_PATH prepend')+' or '+lk('community','communities')+'.'],
+ use:[['One router, prefer one ISP','<code>neighbor X weight 200</code>'],['One router, exception per prefix','route-map with <code>set weight</code> inbound'],['Two or more routers','Local Preference'],['Check the value','<code>show ip bgp &lt;prefix&gt;</code> → "weight N"'],['Remove','<code>no neighbor X weight</code> + <code>clear ip bgp X soft in</code>']],
+ quiz:[{q:'EDGE has a path with weight 0 and LP 200, and one with weight 100 and LP 100. Which wins?',o:['LP 200 — Local Preference is shared and more important','Weight 100 — weight is checked first','They load-share'],a:1,x:'Step 1 is weight. LP is never reached.'},{q:'You set <code>neighbor 192.0.2.1 weight 200</code> on R1. What does R2 (iBGP neighbour) see?',o:['Weight 200 on those routes','Nothing — weight is never advertised','LP 200'],a:1,x:'Weight is local to the router. Use Local Preference to influence R2.'},{q:'What is the weight of a route the router originates with a network statement?',o:['0','100','32768'],a:2,x:'Locally originated routes get 32768 so they are preferred over learned copies.'}]})}
+
+/* ======================= AS_PATH PREPEND ======================= */
+SPECS.asp={id:'asp',title:'Steering inbound traffic — click a step, then a network',W:900,H:640,defSel:'ispb',flowNames:{in:'Internet users → us',dc:'ISP-B\'s own customers → us'},
+ nodes:{web:{kind:'internet',x:300,y:16,w:260,h:58,t:'Internet users',s:'look up 203.0.113.0/24'},
+  custb:{kind:'host',x:640,y:16,w:230,h:62,t:'ISP-B customers',l:['single-homed to ISP-B']},
+  ispa:{kind:'isp',x:90,y:160,w:230,h:72,t:'ISP-A',tag:'AS 64501',l:['primary for inbound']},
+  ispb:{kind:'isp',x:580,y:160,w:230,h:72,t:'ISP-B',tag:'AS 64502',l:['backup']},
+  edge:{kind:'router',x:330,y:330,w:240,h:92,t:'EDGE',tag:'AS 64500',l:['to ISP-A 192.0.2.2','to ISP-B 192.0.2.6']},
+  srv:{kind:'host',x:330,y:520,w:240,h:66,t:'Web servers',l:['203.0.113.0/24']}},
+ links:[['web','ispa'],['web','ispb'],['custb','ispb',{kind:'wan',o:'v'}],['ispa','ispb',{kind:'wan',label:'peering',dy:-10}],['ispa','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:-60}],['ispb','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.4/30',dx:60}],['edge','srv',{kind:'lan'}]],
+ modes:{
+  none:{label:'1 · No policy',note:'Both ISPs hear <code>64500</code>. The rest of the internet sees two equal paths and each network picks its own — roughly half the traffic arrives on each link, and not necessarily on the link you send replies from.',flows:[{c:'in',path:['web','ispa','edge','srv']},{c:'in',path:['web','ispb','edge','srv']},{c:'dc',path:['custb','ispb','edge','srv']}],badge:{edge:'announces 64500 to both'}},
+  prep:{label:'2 · Prepend ×3 to ISP-B',note:'EDGE sends <code>64500 64500 64500 64500</code> to ISP-B. The internet now sees the path via ISP-B as 3 hops longer and uses ISP-A. <b>But ISP-B\'s own customers still come in via ISP-B</b>: ISP-B gives customer routes a higher Local Preference than routes via peers, and LP is checked before AS_PATH length.',flows:[{c:'in',path:['web','ispa','edge','srv']},{c:'dc',path:['custb','ispb','edge','srv']}],badge:{edge:'prepend ×3 towards ISP-B',ispb:'customer LP beats path length'}},
+  comm:{label:'3 · Add ISP-B backup community',note:'EDGE also tags the route with ISP-B\'s "set LP below peers" community (example <code>64502:70</code>). Inside ISP-B, our route is now less preferred than the one via ISP-A, so even ISP-B\'s customers travel over the peering link. That is a real backup.',flows:[{c:'in',path:['web','ispa','edge','srv']},{c:'dc',path:['custb','ispb','ispa','edge','srv']}],badge:{edge:'prepend + 64502:70',ispb:'our route LP 70 < peer LP 100'}},
+  down:{label:'4 · ISP-A fails',note:'Our prefix is withdrawn from ISP-A. The prepended path via ISP-B is the only one left and the whole internet uses it — convergence takes from seconds to a few minutes.',flows:[{c:'in',path:['web','ispb','edge','srv']},{c:'dc',path:['custb','ispb','edge','srv']}],down:{links:[['ispa','edge']]},badge:{ispb:'only path to 64500'}}},
+ info:mkInfo({ispb:{none:bgpT('ISP-B',[['*>','203.0.113.0/24','192.0.2.6',0,120,0,'64500 i'],['*','','198.51.100.9',0,100,0,'64501 64500 i']])+nt('ISP-B gives customer routes LP 120 and peer routes LP 100 — a common ISP design.'),prep:bgpT('ISP-B',[['*>','203.0.113.0/24','192.0.2.6',0,120,0,'64500 64500 64500 64500 i'],['*','','198.51.100.9',0,100,0,'64501 64500 i']])+nt('Still best: LP 120 is checked before the longer path.'),comm:bgpT('ISP-B',[['*','203.0.113.0/24','192.0.2.6',0,70,0,'64500 64500 64500 64500 i'],['*>','','198.51.100.9',0,100,0,'64501 64500 i']])+nt('The community set LP 70 on our route: the peer path wins.'),down:bgpT('ISP-B',[['*>','203.0.113.0/24','192.0.2.6',0,70,0,'64500 64500 64500 64500 i']])},
+  web:{none:mini('Looking glass, AS 64499:\n  64501 64500\n  64502 64500          ← equal, either may be used'),down:mini('Looking glass, AS 64499:\n  64502 64500 64500 64500 64500   ← only path'),_:mini('Looking glass, AS 64499:\n  64501 64500                      ← best\n  64502 64500 64500 64500 64500')},
+  edge:{none:nt('Announces 203.0.113.0/24 to both ISPs with no changes.'),prep:mini('EDGE# show route-map ISPB-OUT\nroute-map ISPB-OUT, permit, sequence 10\n  Match clauses:\n    ip address prefix-lists: OUR-PREFIX\n  Set clauses:\n    as-path prepend 64500 64500 64500'),_:mini('EDGE# show route-map ISPB-OUT\nroute-map ISPB-OUT, permit, sequence 10\n  Match clauses:\n    ip address prefix-lists: OUR-PREFIX\n  Set clauses:\n    as-path prepend 64500 64500 64500\n    community 64502:70')+nt('Remember <code>neighbor 192.0.2.5 send-community</code>.')},
+  ispa:{down:nt('Session to EDGE down.'),_:bgpT('ISP-A',[['*>','203.0.113.0/24','192.0.2.2',0,120,0,'64500 i']])},
+  custb:nt('A business connected only to ISP-B. Its traffic follows whatever ISP-B prefers.')})};
+
+const ASPCFG=`hostname EDGE
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!
+route-map ISPA-OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!
+!!route-map ISPB-OUT permit 10
+!! match ip address prefix-list OUR-PREFIX
+!! set as-path prepend 64500 64500 64500
+!! set community 64502:70
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 192.0.2.5 remote-as 64502
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+  neighbor 192.0.2.1 activate
+  neighbor 192.0.2.1 route-map ISPA-OUT out
+  neighbor 192.0.2.5 activate
+!!  neighbor 192.0.2.5 send-community
+!!  neighbor 192.0.2.5 route-map ISPB-OUT out
+ exit-address-family
+!
+ip route 203.0.113.0 255.255.255.0 Null0
+ip bgp-community new-format`;
+function pgAspath(){return chap({spec:'asp',
+ lede:`You cannot tell the internet which link to use to reach you — you can only make one path <b>look worse</b>. <b>AS_PATH prepending</b> repeats your own AS number in the announcement to the backup provider, so other networks see a longer path and (usually) choose the primary. It is a request, not a command.`,
+ intro:[['The customer',`<p>AS 64500 hosts public web servers in 203.0.113.0/24 and has two providers. The firewall team wants inbound traffic on ISP-A so the return path is symmetric; ISP-B should only be used when ISP-A is down.</p>`],
+  ['Prepend at a glance',table(['',''],[['Changes','how <b>others</b> reach you (inbound)'],['Applied','outbound route-map towards the backup ISP'],['How many','1–3 is normal; more rarely helps and some networks filter very long paths'],['Use only','your own AS number'],['Beaten by','any Local Preference inside other networks (customer &gt; peer)'],['Stronger option','the ISP\'s own '+lk('community','communities')]])]],
+ cfgNote:'Step 2 needs the prepend line; step 3 adds the community and send-community. 64502:70 is an example — each ISP publishes its own values.',
+ cfg:[['EDGE',ASPCFG]],
+ ver:[['What we send',`EDGE# show ip bgp neighbors 192.0.2.5 advertised-routes
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  203.0.113.0/24   0.0.0.0                  0         32768 i`,'The outbound route-map (prepend, community) is applied after this list is built, so it is <b>not shown here</b>. Check from outside.'],
+  ['From outside',`route-views> show ip bgp 203.0.113.0
+  64499 64501 64500
+  64499 64502 64500 64500 64500 64500`,'Use a public looking glass or route server to see what the internet really receives.'],
+  ['Apply change',`EDGE# clear ip bgp 192.0.2.5 soft out`,'Outbound policy changes need a soft refresh <i>out</i>.']],
+ mist:['<b>Prepending someone else\'s AS</b> (or a typo) — looks like a loop to that AS and is dropped there.','<b>Ten prepends</b>: no extra effect against LP, and long paths may be filtered.','<b>Expecting the backup ISP\'s customers to follow</b> — they will not without a community.','<b>Forgetting send-community</b>: the community is silently not sent.','<b>Checking advertised-routes</b> and concluding the prepend is missing.','<b>Prepending on the primary</b> by applying the route-map to the wrong neighbour.'],
+ use:[['Make ISP-B a backup for most of the internet','prepend ×2–3 to ISP-B'],['Make it a backup for ISP-B\'s customers too','ISP-B\'s LP community'],['Split inbound per range','announce more-specific halves ('+lk('actact','active / active')+')'],['Two links to the same ISP','MED ('+lk('med','MED')+')'],['Check the result','public looking glass / route server']],
+ quiz:[{q:'You prepend ×3 towards ISP-B. Why does traffic from ISP-B\'s own customers still arrive on ISP-B?',o:['The prepend was not applied','ISP-B prefers customer routes with a higher Local Preference, which is checked before AS_PATH length','AS_PATH is ignored by ISPs'],a:1,x:'LP (step 2) beats AS_PATH length (step 4). Use ISP-B\'s community to lower LP.'},{q:'Where do you check that the prepend is really sent?',o:['show ip bgp neighbors X advertised-routes','A public looking glass / route server','show ip route'],a:1,x:'advertised-routes does not reflect outbound route-map changes such as prepends.'},{q:'Which AS number do you prepend?',o:['Your own','The backup ISP\'s','Any private AS'],a:0,x:'Always your own AS. Others would be treated as a loop or a hijack.'}]})}
+
+/* ======================= MED ======================= */
+SPECS.med={id:'med',title:'Two links to the same provider — click a step, then a router',W:960,H:620,defSel:'pe2',flowNames:{in:'Users → NYC servers 203.0.113.0/25',dc:'Users → Chicago servers 203.0.113.128/25'},
+ nodes:{user:{kind:'internet',x:600,y:16,w:280,h:58,t:'Internet users',s:'enter ISP-A in Chicago'},
+  pe1:{kind:'isp',x:80,y:140,w:240,h:72,t:'ISP-A New York',tag:'AS 64501',l:['PE 192.0.2.1']},
+  pe2:{kind:'isp',x:640,y:140,w:240,h:72,t:'ISP-A Chicago',tag:'AS 64501',l:['PE 192.0.2.5']},
+  e1:{kind:'router',x:80,y:300,w:240,h:86,t:'EDGE-NYC',tag:'AS 64500',l:['192.0.2.2','announces both /25s']},
+  e2:{kind:'router',x:640,y:300,w:240,h:86,t:'EDGE-CHI',tag:'AS 64500',l:['192.0.2.6','announces both /25s']},
+  s1:{kind:'host',x:80,y:470,w:240,h:66,t:'NYC servers',l:['203.0.113.0/25']},
+  s2:{kind:'host',x:640,y:470,w:240,h:66,t:'Chicago servers',l:['203.0.113.128/25']}},
+ links:[['user','pe2',{kind:'wan',o:'v'}],['pe1','pe2',{kind:'wan',label:'ISP-A backbone'}],['pe1','e1',{kind:'ebgp',label:'eBGP',dx:-50}],['pe2','e2',{kind:'ebgp',label:'eBGP',dx:50}],['e1','e2',{kind:'ibgp',label:'our WAN + iBGP',sub:'10.255.0.1 ↔ .2'}],['e1','s1',{kind:'lan'}],['e2','s2',{kind:'lan'}]],
+ modes:{
+  none:{label:'1 · No MED',note:'ISP-A has both /25s from both sites with equal attributes and does what ISPs do: <b>hot-potato</b> — hand the traffic to the customer at the nearest exit. Users enter in Chicago, so NYC traffic is pushed onto <b>our</b> WAN.',flows:[{c:'in',path:['user','pe2','e2','e1','s1']},{c:'dc',path:['user','pe2','e2','s2']}],badge:{e2:'carries NYC traffic too',pe2:'nearest exit for both'}},
+  med:{label:'2 · MED per site',note:'Each router sends MED 10 for its own /25 and MED 50 for the other site\'s. ISP-A compares MED (same neighbour AS) and carries NYC traffic on its own backbone to the NYC link. Lower MED wins.',flows:[{c:'in',path:['user','pe2','pe1','e1','s1']},{c:'dc',path:['user','pe2','e2','s2']}],badge:{e1:'NYC /25 MED 10 · CHI /25 MED 50',e2:'CHI /25 MED 10 · NYC /25 MED 50'}},
+  down:{label:'3 · NYC link fails',note:'The MED 10 path disappears; ISP-A uses the MED 50 path through Chicago and our WAN. Because both /25s are announced at both sites, failover needs no change.',flows:[{c:'in',path:['user','pe2','e2','e1','s1']},{c:'dc',path:['user','pe2','e2','s2']}],down:{links:[['pe1','e1']]},badge:{pe2:'only path for both /25s'}}},
+ info:mkInfo({pe2:{none:bgpT('ISP-A CHI',[['*>','203.0.113.0/25','192.0.2.6',0,100,0,'64500 i'],['* i','','192.0.2.1',0,100,0,'64500 i']])+nt('Equal → closest exit (its own customer link).'),med:bgpT('ISP-A CHI',[['*>i','203.0.113.0/25','192.0.2.1',10,100,0,'64500 i'],['*','','192.0.2.6',50,100,0,'64500 i'],['*>','203.0.113.128/25','192.0.2.6',10,100,0,'64500 i'],['* i','','192.0.2.1',50,100,0,'64500 i']])+nt('MED (Metric column) is compared at step 6, before eBGP over iBGP.'),down:bgpT('ISP-A CHI',[['*>','203.0.113.0/25','192.0.2.6',50,100,0,'64500 i'],['*>','203.0.113.128/25','192.0.2.6',10,100,0,'64500 i']])},
+  pe1:{down:nt('Customer link down.'),_:nt('Learns both /25s from EDGE-NYC and, over its backbone, from the Chicago PE.')},
+  e1:mini('EDGE-NYC# show route-map MED-OUT\nroute-map MED-OUT, permit, sequence 10\n  Match clauses: ip address prefix-lists: NYC\n  Set clauses:   metric 10\nroute-map MED-OUT, permit, sequence 20\n  Match clauses: ip address prefix-lists: CHI\n  Set clauses:   metric 50'),
+  e2:mini('EDGE-CHI# show route-map MED-OUT\nroute-map MED-OUT, permit, sequence 10\n  Match clauses: ip address prefix-lists: CHI\n  Set clauses:   metric 10\nroute-map MED-OUT, permit, sequence 20\n  Match clauses: ip address prefix-lists: NYC\n  Set clauses:   metric 50'),
+  user:nt('Users all over the internet; their traffic enters ISP-A at its Chicago POP in this example.')})};
+
+const MEDNYC=`hostname EDGE-NYC
+!
+ip prefix-list NYC seq 5 permit 203.0.113.0/25
+ip prefix-list CHI seq 5 permit 203.0.113.128/25
+!
+!!route-map MED-OUT permit 10
+!! match ip address prefix-list NYC
+!! set metric 10
+!!route-map MED-OUT permit 20
+!! match ip address prefix-list CHI
+!! set metric 50
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 10.255.0.2 remote-as 64500
+ neighbor 10.255.0.2 update-source Loopback0
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.128
+  network 203.0.113.128 mask 255.255.255.128
+  neighbor 192.0.2.1 activate
+!!  neighbor 192.0.2.1 route-map MED-OUT out
+  neighbor 10.255.0.2 activate
+  neighbor 10.255.0.2 next-hop-self
+ exit-address-family
+!
+! the CHI /25 is in the RIB via OSPF over the WAN; the NYC /25 is connected`;
+const MEDCHI=`hostname EDGE-CHI
+!
+ip prefix-list NYC seq 5 permit 203.0.113.0/25
+ip prefix-list CHI seq 5 permit 203.0.113.128/25
+!
+!!route-map MED-OUT permit 10
+!! match ip address prefix-list CHI
+!! set metric 10
+!!route-map MED-OUT permit 20
+!! match ip address prefix-list NYC
+!! set metric 50
+!
+router bgp 64500
+ bgp router-id 10.255.0.2
+ neighbor 192.0.2.5 remote-as 64501
+ neighbor 10.255.0.1 remote-as 64500
+ neighbor 10.255.0.1 update-source Loopback0
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.128
+  network 203.0.113.128 mask 255.255.255.128
+  neighbor 192.0.2.5 activate
+!!  neighbor 192.0.2.5 route-map MED-OUT out
+  neighbor 10.255.0.1 activate
+  neighbor 10.255.0.1 next-hop-self
+ exit-address-family`;
+function pgMed(){return chap({spec:'med',
+ lede:`<b>MED</b> (Multi-Exit Discriminator, shown as <i>Metric</i>) is a hint you give a <b>neighbouring AS</b> about which of your links to use when you have several links to <b>that same AS</b>. Lower wins. It is compared at step 6 and only between paths from the same neighbour AS, so it does not help between two different providers.`,
+ intro:[['The customer',`<p>AS 64500 has data centres in New York and Chicago, each with a link to the <b>same</b> provider ISP-A, and a WAN between them. Each site hosts half of 203.0.113.0/24. Both /25s are announced at both sites for redundancy — but traffic should arrive at the site that hosts it.</p>`],
+  ['MED at a glance',table(['',''],[['Better','lower (default 0)'],['Changes','how the <b>neighbour AS</b> enters your network'],['Compared','only between paths from the same neighbour AS (unless <code>bgp always-compare-med</code>)'],['Travels','one AS only — not passed further'],['Set with','<code>set metric N</code> in an outbound route-map'],['Watch','ISPs may ignore or reset MED; ask them']])]],
+ cfgNote:'Each router gives its own /25 MED 10 and the other site\'s /25 MED 50.',
+ cfg:[['EDGE-NYC',MEDNYC],['EDGE-CHI',MEDCHI]],
+ ver:[['ISP view',`ISP-A# show ip bgp 203.0.113.0/25
+Paths: (2 available, best #1)
+  64500
+    192.0.2.1 (metric 20) from 10.0.255.1
+      Origin IGP, metric 10, localpref 100, valid, internal, best
+  64500
+    192.0.2.6 from 192.0.2.6
+      Origin IGP, metric 50, localpref 100, valid, external`,'"metric 10" is the MED. Ask the ISP for this output or use its looking glass.'],
+  ['Apply',`EDGE-NYC# clear ip bgp 192.0.2.1 soft out`,'MED is set outbound — refresh outbound.'],
+  ['Your own MEDs',`EDGE-NYC# show ip bgp 203.0.113.128/25
+  Local
+    10.255.0.2 (metric 20) from 10.255.0.2
+      Origin IGP, metric 0, localpref 100, valid, internal, best`,'Inside your AS you see the route as learned; outbound MED is applied when sending.']],
+ mist:['<b>Using MED between two different ISPs</b> — not compared by default.','<b>Missing MED is treated as 0</b> (best) on Cisco unless <code>bgp bestpath med missing-as-worst</code>.','<b>ISP overrides with Local Preference</b> or resets MED — confirm they honour it.','<b>Higher = better assumption</b>: MED is lower-is-better.','<b>Announcing only the local /25 at each site</b> — then MED is not needed, but you lose redundancy if a link fails.','<b>Non-deterministic results</b> with many paths: enable <code>bgp deterministic-med</code> consistently.'],
+ use:[['Two links, same ISP','MED (lower = preferred)'],['Two different ISPs','prepend or communities'],['Compare MED from different ASes','<code>bgp always-compare-med</code> (all routers)'],['Treat missing MED as worst','<code>bgp bestpath med missing-as-worst</code>'],['Outbound from you','Local Preference, not MED']],
+ quiz:[{q:'You send MED 10 to ISP-A and MED 50 to ISP-B for the same prefix. What happens?',o:['Everyone prefers ISP-A','Nothing predictable — MED from different ASes is not compared by default','ISP-B prefers ISP-A'],a:1,x:'MED is only compared between paths from the same neighbour AS.'},{q:'Is lower or higher MED preferred?',o:['Lower','Higher'],a:0,x:'Think of it as a metric: lower is better.'},{q:'Does ISP-A pass your MED on to its peers?',o:['Yes, unchanged','No — MED only travels one AS'],a:1,x:'MED is non-transitive.'}]})}
+
+/* ======================= ORIGIN ======================= */
+SPECS.org={id:'org',title:'Why is traffic coming in on the wrong link? — click a step',W:900,H:560,defSel:'isp',flowNames:{in:'Internet → 203.0.113.0/24'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  isp:{kind:'isp',x:330,y:130,w:240,h:72,t:'ISP-A',tag:'AS 64501',l:['two links to us']},
+  r1:{kind:'router',x:90,y:280,w:240,h:92,t:'EDGE-1',tag:'1 Gb',l:['network 203.0.113.0/24','origin i']},
+  r2:{kind:'router',x:570,y:280,w:240,h:92,t:'EDGE-2',tag:'10 Gb · primary',l:['redistribute static','origin ?']},
+  srv:{kind:'host',x:330,y:450,w:240,h:66,t:'Servers',l:['203.0.113.0/24']}},
+ links:[['inet','isp'],['isp','r1',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:-30}],['isp','r2',{kind:'ebgp',label:'eBGP',sub:'192.0.2.4/30',dx:30}],['r1','r2',{kind:'ibgp',label:'iBGP'}],['r1','srv',{kind:'lan',o:'v'}],['r2','srv',{kind:'lan',o:'v'}]],
+ modes:{
+  bad:{label:'1 · Mixed origin',note:'EDGE-2 (the 10 Gb primary) was configured with <code>redistribute static</code>, so its route has origin <b>?</b> (incomplete). EDGE-1 uses a <code>network</code> statement: origin <b>i</b>. Same AS_PATH length, so ISP-A decides at step 5 — <b>i beats ?</b> — and all traffic squeezes through the 1 Gb link.',flows:[{c:'in',path:['inet','isp','r1','srv']}],badge:{r1:'origin i — wins',r2:'origin ? — loses'}},
+  fix:{label:'2 · Fix: both i + MED',note:'EDGE-2 now uses a <code>network</code> statement (or <code>set origin igp</code>). Origin ties, so we add MED 10 on EDGE-2 and MED 50 on EDGE-1 (same ISP → MED is compared). Traffic arrives on the 10 Gb link.',flows:[{c:'in',path:['inet','isp','r2','srv']}],badge:{r1:'origin i · MED 50',r2:'origin i · MED 10'}},
+  r2down:{label:'3 · EDGE-2 fails',note:'Only EDGE-1\'s path is left. Origin and MED do not matter with one path.',flows:[{c:'in',path:['inet','isp','r1','srv']}],down:{nodes:['r2']},badge:{r1:'only path'}}},
+ info:mkInfo({isp:{bad:bgpT('ISP-A',[['*>','203.0.113.0/24','192.0.2.2',0,100,0,'64500 i'],['*','','192.0.2.6',0,100,0,'64500 ?']])+nt('Last column: i = IGP (network), e = EGP (historic), ? = incomplete (redistributed).'),fix:bgpT('ISP-A',[['*','203.0.113.0/24','192.0.2.2',50,100,0,'64500 i'],['*>','','192.0.2.6',10,100,0,'64500 i']]),r2down:bgpT('ISP-A',[['*>','203.0.113.0/24','192.0.2.2',50,100,0,'64500 i']])},
+  r2:{bad:mini('router bgp 64500\n address-family ipv4\n  redistribute static     ← origin ?'),fix:mini('router bgp 64500\n address-family ipv4\n  network 203.0.113.0 mask 255.255.255.0   ← origin i'),r2down:nt('Down.')},
+  r1:mini('router bgp 64500\n address-family ipv4\n  network 203.0.113.0 mask 255.255.255.0   ← origin i')})};
+function pgOrigin(){return chap({spec:'org',
+ lede:`<b>Origin</b> records how a route entered BGP: <b>i</b> (IGP — a <code>network</code> statement or aggregate), <b>e</b> (EGP — historic) or <b>?</b> (incomplete — <code>redistribute</code>). Lower is better: i &lt; e &lt; ?. You rarely set it on purpose, but it is a classic hidden reason why one router\'s announcement loses at step 5.`,
+ intro:[['The problem',`<p>Two edge routers to the same ISP. EDGE-2 has the 10 Gb link and should be primary, yet all inbound traffic arrives on EDGE-1\'s 1 Gb link. The configs look almost the same — except one uses <code>network</code> and the other <code>redistribute static</code>.</p>`],
+  ['Origin at a glance',table(['Code','Meaning','Comes from'],[['<b>i</b>','IGP','<code>network</code>, <code>aggregate-address</code>'],['<b>e</b>','EGP','the 1980s EGP protocol — you will not see it'],['<b>?</b>','incomplete','<code>redistribute connected / static / ospf</code>'],['Change it','<code>set origin igp</code>','route-map on redistribution or outbound']])]],
+ cfg:[['EDGE-2 (before)',`router bgp 64500
+ address-family ipv4
+  redistribute static
+  neighbor 192.0.2.5 activate`,'Every static route is redistributed — origin ?, and possibly more than you intended to announce.'],['EDGE-2 (after)',`ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!
+route-map MED-OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!! set metric 10
+!
+router bgp 64500
+ address-family ipv4
+!!  network 203.0.113.0 mask 255.255.255.0
+  neighbor 192.0.2.5 activate
+  neighbor 192.0.2.5 route-map MED-OUT out
+!
+ip route 203.0.113.0 255.255.255.0 Null0`],['Alternative',`route-map STATIC-TO-BGP permit 10
+ match ip address prefix-list OUR-PREFIX
+!! set origin igp
+!
+router bgp 64500
+ address-family ipv4
+  redistribute static route-map STATIC-TO-BGP`,'If you must redistribute, filter it and set the origin.']],
+ ver:[['Check origin',`EDGE-2# show ip bgp 203.0.113.0
+  Local
+    0.0.0.0 from 0.0.0.0 (10.255.0.2)
+      Origin incomplete, metric 0, localpref 100, weight 32768, valid, sourced, best`,'"Origin incomplete" = redistributed. After the fix it reads "Origin IGP".']],
+ mist:['<b>redistribute static/connected</b> into BGP without a route-map — wrong origin and you may announce private or transfer networks.','<b>Looking only at AS_PATH</b> when paths differ at step 5.','<b>Changing origin to "manipulate"</b> traffic — use MED, prepend or communities instead; they are clearer.'],
+ use:[['Announce your prefix','<code>network</code> + static to Null0'],['Must redistribute','route-map with prefix-list + <code>set origin igp</code>'],['See origin','last column of <code>show ip bgp</code>']],
+ quiz:[{q:'A route shows "?" at the end of its path. What does it mean?',o:['Unknown AS','It was redistributed into BGP (incomplete)','The path is invalid'],a:1,x:'? = incomplete: the route came from redistribution.'},{q:'Which origin wins?',o:['i','e','?'],a:0,x:'i (IGP) < e (EGP) < ? (incomplete).'}]})}
+
+/* ======================= COMMUNITIES ======================= */
+SPECS.com={id:'com',title:'Communities in action — click a step, then a router',W:900,H:640,defSel:'ispa',flowNames:{in:'Normal users → our servers',atk:'DDoS traffic → 203.0.113.50'},
+ nodes:{atk:{kind:'fw',x:40,y:16,w:210,h:62,t:'DDoS sources',l:['many networks']},
+  inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  ispa:{kind:'isp',x:90,y:150,w:230,h:72,t:'ISP-A',tag:'AS 64501',l:['64501:666 = blackhole']},
+  ispb:{kind:'isp',x:580,y:150,w:230,h:72,t:'ISP-B',tag:'AS 64502',l:['64502:80 = backup LP']},
+  r1:{kind:'router',x:90,y:310,w:230,h:86,t:'R1',tag:'AS 64500',l:['to ISP-A · 1 Gb']},
+  r2:{kind:'router',x:580,y:310,w:230,h:86,t:'R2',tag:'AS 64500',l:['to ISP-B · 1 Gb']},
+  srv:{kind:'host',x:310,y:480,w:280,h:76,t:'Servers 203.0.113.0/24',l:['203.0.113.50 = attacked host']}},
+ links:[['atk','inet',{kind:'wan'}],['inet','ispa'],['inet','ispb'],['ispa','r1',{kind:'ebgp',label:'eBGP',dx:-50}],['ispb','r2',{kind:'ebgp',label:'eBGP',dx:50}],['r1','r2',{kind:'ibgp',label:'iBGP'}],['r1','srv',{kind:'lan',o:'v'}],['r2','srv',{kind:'lan',o:'v'}]],
+ modes:{
+  normal:{label:'1 · No communities',note:'Both routers announce 203.0.113.0/24 plainly. Traffic arrives on both links.',flows:[{c:'in',path:['inet','ispa','r1','srv']},{c:'in',path:['inet','ispb','r2','srv']}]},
+  backup:{label:'2 · Backup via community',note:'R2 tags the route with <code>64502:80</code>. ISP-B\'s policy sets Local Preference 80 (below its peer routes), so ISP-B itself — and its customers — prefer the path via ISP-A. Cleaner than prepending.',flows:[{c:'in',path:['inet','ispa','r1','srv']}],badge:{r2:'sends 64502:80',ispb:'our route LP 80'}},
+  ddos:{label:'3 · DDoS hits',note:'A volumetric attack on 203.0.113.50 fills the 1 Gb link. Your firewall can drop the packets, but the link is already full: <b>everything</b> behind it is slow. The traffic must be stopped before it reaches you.',flows:[{c:'in',path:['inet','ispa','r1','srv']},{c:'atk',path:['atk','inet','ispa','r1','srv']}],badge:{r1:'link 100% — all services slow'}},
+  rtbh:{label:'4 · Remote blackhole (RTBH)',note:'R1 announces <code>203.0.113.50/32</code> tagged <code>64501:666 no-export</code>. ISP-A sends that /32 to Null0 at its edge. The attacked host is unreachable (the attack "wins" for one IP), but the link is free and every other service works again.',flows:[{c:'in',path:['inet','ispa','r1','srv']},{c:'atk',path:['atk','inet','ispa']}],badge:{r1:'announces /32 + 64501:666',ispa:'drops 203.0.113.50'}}},
+ info:mkInfo({ispa:{rtbh:mini('ISP-A# show ip bgp 203.0.113.50/32\n  64500\n    192.0.2.2 from 192.0.2.2\n      Origin IGP, localpref 200, valid, external, best\n      Community: 64501:666 no-export\nISP-A# show ip route 203.0.113.50\n  * directly connected, via Null0')+nt('ISPs only accept host routes (/32) from you when they carry their blackhole community.'),_:bgpT('ISP-A',[['*>','203.0.113.0/24','192.0.2.2',0,120,0,'64500 i']])},
+  ispb:{backup:bgpT('ISP-B',[['*','203.0.113.0/24','192.0.2.6',0,80,0,'64500 i'],['*>','','198.51.100.9',0,100,0,'64501 64500 i']])+nt('Our route got LP 80 from the community; the peer path (LP 100) wins.'),_:bgpT('ISP-B',[['*>','203.0.113.0/24','192.0.2.6',0,120,0,'64500 i']])},
+  r1:{rtbh:mini('R1# show ip bgp 203.0.113.50/32\n  Local\n    0.0.0.0 from 0.0.0.0 (10.255.0.1)\n      Origin incomplete, metric 0, localpref 100, weight 32768, valid, sourced, best\n      Community: 64501:666 no-export\nR1# show ip bgp community 64501:666'),_:nt('Announces 203.0.113.0/24 to ISP-A.')},
+  r2:{backup:mini('R2# show route-map ISPB-OUT\n  Set clauses:\n    community 64502:80'),_:nt('Announces 203.0.113.0/24 to ISP-B.')},
+  atk:nt('Botnet / reflection traffic aimed at one IP.')})};
+const COMR1=`hostname R1
+ip bgp-community new-format
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+ip prefix-list OUR-HOSTS  seq 5 permit 203.0.113.0/24 ge 32
+ip community-list standard BLACKHOLE permit 64501:666
+!
+! trigger: a tagged static route to Null0
+!!ip route 203.0.113.50 255.255.255.255 Null0 tag 666
+!
+!!route-map RTBH-TRIGGER permit 10
+!! match tag 666
+!! set community 64501:666 no-export
+!
+route-map ISPA-OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!!route-map ISPA-OUT permit 20
+!! match ip address prefix-list OUR-HOSTS
+!! match community BLACKHOLE
+!
+router bgp 64500
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+!!  redistribute static route-map RTBH-TRIGGER
+  neighbor 192.0.2.1 activate
+!!  neighbor 192.0.2.1 send-community
+  neighbor 192.0.2.1 route-map ISPA-OUT out
+!
+ip route 203.0.113.0 255.255.255.0 Null0`;
+const COMR2=`hostname R2
+ip bgp-community new-format
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!
+!!route-map ISPB-OUT permit 10
+!! match ip address prefix-list OUR-PREFIX
+!! set community 64502:80
+!
+router bgp 64500
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+  neighbor 192.0.2.5 activate
+!!  neighbor 192.0.2.5 send-community
+!!  neighbor 192.0.2.5 route-map ISPB-OUT out`;
+const COMTAG=`! tag routes as they come in, then filter on the tag later
+ip community-list standard FROM-ISP permit 64500:1000
+!
+route-map ISPA-IN permit 10
+!! set community 64500:1001 additive
+!
+route-map TO-ISPB deny 10
+!! match community FROM-ISP-ANY
+route-map TO-ISPB permit 20
+ match ip address prefix-list OUR-PREFIX
+!
+ip community-list expanded FROM-ISP-ANY permit 64500:100[0-9]`;
+function pgCommunity(){return chap({spec:'com',
+ lede:`A <b>community</b> is a 32-bit label (written <code>AS:value</code>) attached to a route. It changes nothing by itself — it is a message that a router\'s policy can act on. Providers publish lists of communities their customers can send (backup, prepend towards X, blackhole), and you can tag your own routes to filter them later.`,
+ intro:[['Communities you will meet',table(['Community','Meaning'],[['<b>no-export</b>','do not send outside the AS that receives it (or its confederation)'],['<b>no-advertise</b>','do not send to any neighbour'],['<b>local-AS</b>','do not send outside the local sub-AS'],['<b>ISP:666</b> (example)','remote blackhole — drop traffic to this prefix (RFC 7999 defines 65535:666 BLACKHOLE)'],['<b>ISP:80</b> (example)','set Local Preference 80 inside the ISP = backup'],['<b>64500:1001</b> (yours)','internal tag, e.g. "learned from ISP-A"']])],
+  ['Rules worth remembering',`<ul class="ul"><li>Cisco does <b>not send communities</b> unless you configure <code>neighbor X send-community</code> (<code>both</code> for extended too).</li><li><code>set community</code> <b>replaces</b> existing communities; add <code>additive</code> to keep them.</li><li><code>ip bgp-community new-format</code> shows 64501:666 instead of a 32-bit number.</li><li>Large communities (<code>64500:1:100</code>, RFC 8092) carry 4-byte AS numbers.</li><li>The values are the ISP\'s, not standard — always use their published list.</li></ul>`]],
+ cfgNote:'R1 shows RTBH (step 4); R2 shows the backup community (step 2); the third tab is a common internal-tagging pattern.',
+ cfg:[['R1 — RTBH',COMR1,'To blackhole another host just add a tagged static; remove it to stop. The /32 is only sent with the community — never as a normal route.'],['R2 — backup',COMR2],['Tag & filter',COMTAG,'Stops you from becoming a transit network: routes learned from ISP-A are never re-announced to ISP-B.']],
+ ver:[['What is attached',`R1# show ip bgp 203.0.113.50/32
+      Community: 64501:666 no-export
+R1# show ip bgp community 64501:666
+R1# show ip bgp neighbors 192.0.2.1 advertised-routes | include /32`,'Confirm with the ISP (or its looking glass) that the /32 arrived with the community.'],['Session capability',`R1# show ip bgp neighbors 192.0.2.1 | include Community
+    Community attribute sent to this neighbor`,'No line = send-community is missing.']],
+ mist:['<b>No send-community</b> — the most common reason "the ISP ignores my community".','<b>set community without additive</b> wipes communities you or the ISP rely on.','<b>Wrong value</b>: communities are provider-specific; check their documentation / IRR.','<b>RTBH /32 without the outbound route-map permit</b> — the ISP never receives it (or rejects it).','<b>Forgetting to remove the trigger static</b> after the attack.','<b>Blackholing the whole /24</b> — takes you completely offline.'],
+ use:[['Backup link (including the ISP\'s customers)','ISP\'s LP community'],['Stop a DDoS at the ISP','RTBH: /32 + ISP:666 (+ no-export)'],['Avoid becoming transit','tag inbound, deny tagged routes outbound'],['Keep existing tags','<code>set community … additive</code>'],['See them','<code>show ip bgp &lt;prefix&gt;</code> · <code>show ip bgp community X</code>']],
+ quiz:[{q:'You set a community on routes to ISP-B but ISP-B says they do not see it. Most likely?',o:['ISP-B filters all communities','neighbor 192.0.2.5 send-community is missing','Communities only work over iBGP'],a:1,x:'Cisco does not send communities by default.'},{q:'What does RTBH protect?',o:['The attacked host','Your link and every other service behind it','The attacker\'s network'],a:1,x:'The target IP becomes unreachable, but the attack stops at the ISP and the link is free again.'},{q:'What does <code>set community 64500:10</code> do to communities already on the route?',o:['Keeps them','Replaces them','Doubles them'],a:1,x:'Use additive to append instead of replace.'}]})}
+
+/* ======================= NEXT-HOP-SELF ======================= */
+SPECS.nh={id:'nh',title:'Why the core ignores a perfectly good route — click a step',W:900,H:600,defSel:'core',flowNames:{out:'Users → internet'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  isp:{kind:'isp',x:330,y:120,w:240,h:72,t:'ISP-A',tag:'AS 64501',l:['192.0.2.1']},
+  r1:{kind:'router',x:330,y:250,w:240,h:86,t:'EDGE',tag:'Lo0 10.255.0.1',l:['Gi0/0/0 192.0.2.2 (to ISP)']},
+  core:{kind:'core',x:330,y:390,w:240,h:86,t:'CORE',tag:'Lo0 10.255.0.3',l:['iBGP to EDGE · OSPF']},
+  users:{kind:'host',x:330,y:520,w:240,h:62,t:'Users',l:['10.20.0.0/16']}},
+ links:[['inet','isp'],['isp','r1',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30 — not in OSPF',dx:150}],['r1','core',{kind:'ibgp',label:'iBGP + OSPF',sub:'loopback ↔ loopback',dx:150}],['core','users',{kind:'lan'}]],
+ modes:{
+  miss:{label:'1 · Without next-hop-self',note:'EDGE passes the default route to CORE <b>unchanged</b>: next hop 192.0.2.1 (ISP-A\'s address). CORE has no route to 192.0.2.0/30 (it is not in OSPF), so the path is <b>inaccessible</b> — not best, not installed. Users have no internet although the BGP session is up.',flows:[{c:'out',path:['users','core']}],badge:{core:'next hop inaccessible',r1:'session up, route sent'}},
+  nhs:{label:'2 · next-hop-self',note:'<code>neighbor 10.255.0.3 next-hop-self</code> on EDGE rewrites the next hop to its own loopback 10.255.0.1, which CORE knows via OSPF. The route becomes best and traffic flows.',flows:[{c:'out',path:['users','core','r1','isp','inet']}],badge:{core:'*>i via 10.255.0.1',r1:'next-hop-self to iBGP'}},
+  igp:{label:'3 · Alternative: link in OSPF',note:'Instead of next-hop-self, EDGE advertises 192.0.2.0/30 into OSPF as a <b>passive</b> interface. CORE can now resolve 192.0.2.1. Works, but puts provider addresses in your IGP — next-hop-self is the cleaner, more common choice.',flows:[{c:'out',path:['users','core','r1','isp','inet']}],badge:{core:'*>i via 192.0.2.1 (OSPF)',r1:'passive Gi0/0/0 in OSPF'}}},
+ info:mkInfo({core:{miss:mini('CORE# show ip bgp 0.0.0.0\nBGP routing table entry for 0.0.0.0/0, version 0\nPaths: (1 available, no best path)\n  64501\n    192.0.2.1 (inaccessible) from 10.255.0.1 (10.255.0.1)\n      Origin IGP, metric 0, localpref 100, valid, internal'),nhs:bgpT('CORE',[['*>i','0.0.0.0','10.255.0.1',0,100,0,'64501 i']]),igp:bgpT('CORE',[['*>i','0.0.0.0','192.0.2.1',0,100,0,'64501 i']])+mini('CORE# show ip route 192.0.2.1\n  Known via "ospf 1", distance 110 … via 10.0.0.1')},
+  r1:{_:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i']])+nt('On EDGE itself the next hop is directly connected — no problem here.')},
+  isp:nt('Sends a default route with next hop 192.0.2.1 (its own interface).')})};
+function pgNexthop(){return chap({spec:'nh',
+ lede:`eBGP changes the next hop to the sending router. <b>iBGP does not</b>: a route learned from your ISP keeps the ISP\'s interface address as next hop when it is passed to your other routers. If they cannot reach that address, the route is <i>inaccessible</i> and never used. <b>next-hop-self</b> fixes it.`,
+ intro:[['The symptom',`<p>The BGP session from CORE to EDGE is Established, CORE receives the default route — and users still have no internet. <code>show ip bgp</code> on CORE shows the route without <code>&gt;</code>.</p>`],
+  ['Rule of thumb',table(['',''],[['eBGP → you','next hop = neighbour\'s interface'],['You → iBGP peers','next hop unchanged (still the ISP)'],['Fix','<code>neighbor &lt;iBGP peer&gt; next-hop-self</code> on every edge router'],['Route reflectors','reflected routes keep their next hop; <code>next-hop-self all</code> changes that on IOS-XE'],['Check','<code>show ip bgp &lt;prefix&gt;</code> → "(inaccessible)"']])]],
+ cfg:[['EDGE (fix)',`router bgp 64500
+ neighbor 10.255.0.3 remote-as 64500
+ neighbor 10.255.0.3 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 10.255.0.3 activate
+!!  neighbor 10.255.0.3 next-hop-self
+ exit-address-family`,'Apply on the edge router, towards its iBGP neighbours. Then <code>clear ip bgp 10.255.0.3 soft out</code>.'],['EDGE (alternative)',`router ospf 1
+ router-id 10.255.0.1
+!! passive-interface GigabitEthernet0/0/0
+!! network 192.0.2.0 0.0.0.3 area 0
+ network 10.255.0.1 0.0.0.0 area 0`,'Makes the ISP link reachable inside your network. Passive: no OSPF hellos towards the ISP.']],
+ ver:[['Before',`CORE# show ip bgp 0.0.0.0
+Paths: (1 available, no best path)
+    192.0.2.1 (inaccessible) from 10.255.0.1 (10.255.0.1)`],['After',`CORE# show ip bgp 0.0.0.0
+Paths: (1 available, best #1, table default)
+    10.255.0.1 (metric 2) from 10.255.0.1 (10.255.0.1)
+      Origin IGP, metric 0, localpref 100, valid, internal, best`,'"metric 2" is the OSPF cost to the next hop — used at best-path step 8.']],
+ mist:['<b>next-hop-self towards the ISP</b> — has no effect on eBGP; it belongs on the iBGP sessions.','<b>Only one edge router</b> configured — the other router\'s routes stay inaccessible.','<b>iBGP peering on loopbacks without the loopbacks in the IGP</b> — the session itself will not come up.','<b>Route reflector</b>: reflected routes keep their next hop; set next-hop-self on the edge clients.','<b>Redistributing BGP into OSPF</b> to "fix" it — dangerous with a full table.'],
+ use:[['Edge router → iBGP peers','<code>next-hop-self</code>'],['Reflect with a new next hop','<code>next-hop-self all</code> (RR, IOS-XE)'],['Find the problem','"(inaccessible)" in <code>show ip bgp &lt;prefix&gt;</code>'],['Check reachability','<code>show ip route &lt;next hop&gt;</code>']],
+ quiz:[{q:'CORE shows the default route as "192.0.2.1 (inaccessible)". Where do you fix it?',o:['On the ISP','On EDGE: next-hop-self towards CORE','On CORE: next-hop-self towards EDGE'],a:1,x:'The router that learned the route over eBGP must rewrite the next hop when passing it to iBGP peers.'},{q:'Does iBGP change the next hop by default?',o:['Yes','No'],a:1,x:'iBGP keeps the next hop; eBGP sets it to the sender.'}]})}
+
+/* ======================= ONE ROUTER, TWO ISPs ======================= */
+SPECS.one={id:'one',title:'One edge router, two providers — click a situation, then a device',W:900,H:640,defSel:'edge',flowNames:{out:'Outbound: users → internet',in:'Inbound: internet → 203.0.113.0/24'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet',s:'sees 203.0.113.0/24'},
+  ispa:{kind:'isp',x:90,y:130,w:230,h:72,t:'ISP-A',tag:'AS 64501',l:['primary · default only']},
+  ispb:{kind:'isp',x:580,y:130,w:230,h:72,t:'ISP-B',tag:'AS 64502',l:['backup · default only']},
+  edge:{kind:'router',x:330,y:290,w:240,h:92,t:'EDGE',tag:'AS 64500',l:['Gi0/0/0 192.0.2.2 → A','Gi0/0/1 192.0.2.6 → B']},
+  fw:{kind:'host',x:330,y:440,w:240,h:62,t:'Firewall',l:['outside 10.0.0.2']},
+  lan:{kind:'host',x:330,y:550,w:240,h:62,t:'LAN + DMZ',l:['users · servers in 203.0.113.0/24']}},
+ links:[['inet','ispa'],['inet','ispb'],['ispa','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:-60}],['ispb','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.4/30',dx:60}],['edge','fw',{kind:'lan'}],['fw','lan',{kind:'lan'}]],
+ modes:{
+  normal:{label:'Normal',note:'Outbound: routes from ISP-A get Local Preference 200 (one router, so Weight would work too — LP keeps the design ready for a second router). Inbound: our prefix goes to ISP-B with AS 64500 prepended 3× (add ISP-B\'s backup community for full effect).',flows:[{c:'out',path:['lan','fw','edge','ispa','inet']},{c:'in',path:['inet','ispa','edge','fw','lan']}],badge:{edge:'LP 200 from A · prepend ×3 to B'}},
+  adown:{label:'ISP-A fails',note:'The LP 200 default disappears; ISP-B\'s default (LP 100) is used at once. ISP-A withdraws our prefix, so the internet uses the prepended path via ISP-B. With BFD the switch takes under a second; with default timers up to 180 s if the link stays up.',flows:[{c:'out',path:['lan','fw','edge','ispb','inet']},{c:'in',path:['inet','ispb','edge','fw','lan']}],down:{links:[['ispa','edge']]},badge:{edge:'only ISP-B left'}},
+  bdown:{label:'ISP-B fails',note:'Nothing changes for traffic — but you have no backup any more. Monitor the backup session (SNMP trap / syslog on neighbour down), or you will find out during the next ISP-A outage.',flows:[{c:'out',path:['lan','fw','edge','ispa','inet']},{c:'in',path:['inet','ispa','edge','fw','lan']}],down:{links:[['ispb','edge']]},badge:{edge:'no backup — alert!'}},
+  rdown:{label:'EDGE fails',note:'Two providers, one router: the router itself is the single point of failure. Both sessions drop and the site is offline. If uptime matters, add a second router — see '+lk('dualedge','two edge routers')+'.',flows:[],down:{nodes:['edge']},badge:{fw:'no gateway'}}},
+ info:mkInfo({edge:{normal:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.1',0,200,0,'64501 i'],['*','','192.0.2.5',0,100,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']])+mini('EDGE# show ip bgp summary\nNeighbor     V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd\n192.0.2.1    4 64501    1203    1188  2d03h            1\n192.0.2.5    4 64502    1199    1190  2d03h            1'),adown:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.5',0,100,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']])+mini('%BGP-5-ADJCHANGE: neighbor 192.0.2.1 Down BFD adjacency down'),bdown:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.1',0,200,0,'64501 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']]),rdown:nt('Router down.')},
+  inet:{normal:mini('Internet view of 203.0.113.0/24\n  64501 64500                   ← preferred\n  64502 64500 64500 64500 64500'),adown:mini('Internet view of 203.0.113.0/24\n  64502 64500 64500 64500 64500  ← only path'),bdown:mini('Internet view of 203.0.113.0/24\n  64501 64500                   ← only path'),rdown:nt('Prefix withdrawn everywhere.')},
+  fw:mini('FW: route 0.0.0.0/0 → 10.0.0.1 (EDGE)\nroute 203.0.113.0/24 DMZ · NAT users → 203.0.113.10')})};
+const ONECFG=`hostname EDGE
+!
+interface GigabitEthernet0/0/0
+ description ISP-A primary
+ ip address 192.0.2.2 255.255.255.252
+ bfd interval 300 min_rx 300 multiplier 3
+!
+interface GigabitEthernet0/0/1
+ description ISP-B backup
+ ip address 192.0.2.6 255.255.255.252
+ bfd interval 300 min_rx 300 multiplier 3
+!
+ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0
+ip prefix-list OUR-PREFIX   seq 5 permit 203.0.113.0/24
+!
+!!route-map ISPA-IN permit 10
+!! match ip address prefix-list DEFAULT-ONLY
+!! set local-preference 200
+!
+route-map ISPB-IN permit 10
+ match ip address prefix-list DEFAULT-ONLY
+!
+route-map ISPA-OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!
+!!route-map ISPB-OUT permit 10
+!! match ip address prefix-list OUR-PREFIX
+!! set as-path prepend 64500 64500 64500
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ bgp log-neighbor-changes
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 192.0.2.1 description ISP-A
+ neighbor 192.0.2.1 fall-over bfd
+ neighbor 192.0.2.5 remote-as 64502
+ neighbor 192.0.2.5 description ISP-B
+ neighbor 192.0.2.5 fall-over bfd
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+  neighbor 192.0.2.1 activate
+  neighbor 192.0.2.1 route-map ISPA-IN in
+  neighbor 192.0.2.1 route-map ISPA-OUT out
+  neighbor 192.0.2.1 maximum-prefix 10 80
+  neighbor 192.0.2.5 activate
+  neighbor 192.0.2.5 route-map ISPB-IN in
+  neighbor 192.0.2.5 route-map ISPB-OUT out
+  neighbor 192.0.2.5 maximum-prefix 10 80
+ exit-address-family
+!
+ip route 203.0.113.0 255.255.255.0 Null0
+ip route 203.0.113.0 255.255.255.0 10.0.0.2 name DMZ-via-FW`;
+function pgOneedge(){return chap({spec:'one',
+ lede:`The most common small-site design: <b>one router, two providers</b>. It protects you against a provider or link failure — not against the router itself. Outbound is controlled with Local Preference (or Weight), inbound with prepending or the backup ISP\'s community.`,
+ intro:[['The customer',`<p>A regional office with its own /24 (203.0.113.0/24) for VPN and web servers. Budget for one router, two circuits. Both ISPs send only a default route.</p>`],
+  ['Design decisions',table(['Question','Answer here'],[['What to receive','default route only (small router, simple)'],['Outbound control','LP 200 on ISP-A\'s default'],['Inbound control','prepend ×3 to ISP-B (+ ISP-B backup community)'],['Fast failover','BFD on both links'],['Safety','prefix-list in and out, maximum-prefix'],['Our prefix','network + static to Null0 (always announced)']])]],
+ cfgNote:'A complete, production-style config. Highlighted lines are the active / standby policy; the rest is the safe baseline every edge router should have.',
+ cfg:[['EDGE',ONECFG,'The second static to 203.0.113.0/24 via the firewall is more specific in practice (or use /25s / host routes); the Null0 route only guarantees the network statement always matches.']],
+ ver:[['Sessions',`EDGE# show ip bgp summary
+Neighbor     V    AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+192.0.2.1    4 64501    1203    1188       12    0    0 2d03h            1
+192.0.2.5    4 64502    1199    1190       12    0    0 2d03h            1`,'PfxRcd = 1 on both: one default from each ISP.'],
+  ['BFD',`EDGE# show bfd neighbors
+NeighAddr     LD/RD    RH/RS   State   Int
+192.0.2.1     1/9      Up      Up      Gi0/0/0
+192.0.2.5     2/4      Up      Up      Gi0/0/1`,'The ISP must enable BFD on its side too.'],
+  ['What we send',`EDGE# show ip bgp neighbors 192.0.2.5 advertised-routes
+ *>  203.0.113.0/24   0.0.0.0     0   32768 i
+Total number of prefixes 1`,'Exactly one prefix to each ISP. The prepend is applied after this list — check it in a looking glass.']],
+ mist:['<b>No outbound filter</b>: if you ever take a full table from one ISP, you can leak it to the other and become transit.','<b>Backup session never monitored</b> — discovered dead during the primary outage.','<b>No BFD</b> on an Ethernet hand-off: the link stays up while the ISP is gone; failover waits for the 180 s hold timer.','<b>network statement without a matching route</b> — nothing is announced. Keep the Null0 static.','<b>Default route via a static</b> as well as BGP — the static (AD 1) wins and BGP failover never happens.'],
+ use:[['Prefer ISP-A outbound','LP 200 (or weight) on ISP-A routes'],['Make ISP-B backup inbound','prepend ×3 / ISP-B community'],['Detect failure fast','<code>fall-over bfd</code> + BFD on the interface'],['Don\'t become transit','prefix-list out: only your prefix'],['Router redundancy','second router + iBGP ('+lk('dualedge','two edge routers')+')']],
+ quiz:[{q:'What does this design not protect you against?',o:['ISP-A failing','The ISP-A link failing','The edge router failing'],a:2,x:'One router is a single point of failure.'},{q:'Why add an outbound prefix-list with only your /24?',o:['To speed up BGP','To make sure you never announce other routes and become transit','It is required for prepending'],a:1,x:'Without it, routes learned from one ISP could be sent to the other.'}]})}
+
+/* ======================= ACTIVE / ACTIVE ======================= */
+SPECS.aa={id:'aa',title:'Both providers in use — click a situation, then a device',W:960,H:700,defSel:'r1',flowNames:{out:'VLAN 20 users → internet (via R1)',dc:'VLAN 30 users → internet (via R2)',in:'Inbound to 203.0.113.0/25',alt:'Inbound to 203.0.113.128/25'},
+ nodes:{inet:{kind:'internet',x:360,y:16,w:240,h:58,t:'Internet'},
+  ispa:{kind:'isp',x:80,y:130,w:240,h:72,t:'ISP-A',tag:'AS 64501',l:['gets /24 + .0/25']},
+  ispb:{kind:'isp',x:640,y:130,w:240,h:72,t:'ISP-B',tag:'AS 64502',l:['gets /24 + .128/25']},
+  r1:{kind:'router',x:80,y:290,w:240,h:86,t:'R1',tag:'AS 64500',l:['HSRP 20 active · 30 standby']},
+  r2:{kind:'router',x:640,y:290,w:240,h:86,t:'R2',tag:'AS 64500',l:['HSRP 30 active · 20 standby']},
+  core:{kind:'core',x:360,y:440,w:240,h:70,t:'Core switch',l:['VLAN 20 · VLAN 30 · DMZ']},
+  v20:{kind:'host',x:60,y:590,w:240,h:62,t:'Users VLAN 20',l:['gateway 10.20.0.1 (R1)']},
+  srv:{kind:'host',x:360,y:590,w:240,h:62,t:'Public servers',l:['.0/25 web · .128/25 VPN, mail']},
+  v30:{kind:'host',x:660,y:590,w:240,h:62,t:'Users VLAN 30',l:['gateway 10.30.0.1 (R2)']}},
+ links:[['inet','ispa'],['inet','ispb'],['ispa','r1',{kind:'ebgp',label:'eBGP',dx:-50}],['ispb','r2',{kind:'ebgp',label:'eBGP',dx:50}],['r1','r2',{kind:'ibgp',label:'iBGP'}],['r1','core',{kind:'lan',o:'v'}],['r2','core',{kind:'lan',o:'v'}],['core','v20',{kind:'lan',o:'v'}],['core','srv',{kind:'lan'}],['core','v30',{kind:'lan',o:'v'}]],
+ modes:{
+  normal:{label:'Normal',note:'<b>Outbound</b> is split by gateway: VLAN 20 uses R1, VLAN 30 uses R2, and each router prefers its own ISP (equal LP → eBGP over iBGP). <b>Inbound</b> is split by announcing the halves: .0/25 only to ISP-A, .128/25 only to ISP-B — longest match wins everywhere. The /24 goes to both as a safety net.',flows:[{c:'out',path:['v20','core','r1','ispa','inet']},{c:'dc',path:['v30','core','r2','ispb','inet']},{c:'in',path:['inet','ispa','r1','core','srv']},{c:'alt',path:['inet','ispb','r2','core','srv']}],badge:{r1:'own ISP for outbound',r2:'own ISP for outbound'}},
+  adown:{label:'ISP-A fails',note:'R1 now uses R2\'s default over iBGP (HSRP stays on R1 — add interface tracking to move it). The .0/25 is withdrawn, but the <b>/24</b> via ISP-B still covers it, so inbound for both halves arrives on ISP-B.',flows:[{c:'out',path:['v20','core','r1','r2','ispb','inet']},{c:'dc',path:['v30','core','r2','ispb','inet']},{c:'in',path:['inet','ispb','r2','core','srv']},{c:'alt',path:['inet','ispb','r2','core','srv']}],down:{links:[['ispa','r1']]},badge:{r1:'uses R2 via iBGP',ispb:'/24 covers both halves'}},
+  r2down:{label:'R2 fails',note:'HSRP group 30 moves to R1, so VLAN 30 users now leave via R1 → ISP-A. The .128/25 disappears; the /24 via ISP-A carries everything back in. Size each link for the full load, not half of it.',flows:[{c:'out',path:['v20','core','r1','ispa','inet']},{c:'dc',path:['v30','core','r1','ispa','inet']},{c:'in',path:['inet','ispa','r1','core','srv']},{c:'alt',path:['inet','ispa','r1','core','srv']}],down:{nodes:['r2']},badge:{r1:'HSRP 20 + 30 active · all traffic'}}},
+ info:mkInfo({r1:{normal:bgpT('R1',[['*>','0.0.0.0','192.0.2.1',0,100,0,'64501 i'],['* i','','10.255.0.2',0,100,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i'],['*>','203.0.113.0/25','0.0.0.0',0,'',32768,'i'],['*>i','203.0.113.128/25','10.255.0.2',0,100,0,'i']])+nt('R1 announces /24 and .0/25 to ISP-A; the .128/25 learned from R2 is filtered outbound.'),adown:bgpT('R1',[['*>i','0.0.0.0','10.255.0.2',0,100,0,'64502 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i']]),r2down:bgpT('R1',[['*>','0.0.0.0','192.0.2.1',0,100,0,'64501 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i'],['*>','203.0.113.0/25','0.0.0.0',0,'',32768,'i']])},
+  r2:{r2down:nt('Down.'),_:bgpT('R2',[['*>','0.0.0.0','192.0.2.5',0,100,0,'64502 i'],['* i','','10.255.0.1',0,100,0,'64501 i'],['*>','203.0.113.0/24','0.0.0.0',0,'',32768,'i'],['*>','203.0.113.128/25','0.0.0.0',0,'',32768,'i']])},
+  inet:{normal:mini('Internet view\n  203.0.113.0/24    64501 64500  |  64502 64500\n  203.0.113.0/25    64501 64500\n  203.0.113.128/25  64502 64500'),adown:mini('Internet view\n  203.0.113.0/24    64502 64500\n  203.0.113.128/25  64502 64500'),r2down:mini('Internet view\n  203.0.113.0/24    64501 64500\n  203.0.113.0/25    64501 64500')},
+  core:mini('CORE# show standby brief   (on R1)\nInterface Grp Pri P State   Active   Standby  Virtual IP\nVl20      20  110 P Active  local    10.20.0.3 10.20.0.1\nVl30      30  90  P Standby 10.30.0.3 local    10.30.0.1')})};
+const AAR1=`hostname R1
+!
+interface Vlan20
+ ip address 10.20.0.2 255.255.255.0
+ standby version 2
+!! standby 20 ip 10.20.0.1
+!! standby 20 priority 110
+!! standby 20 preempt
+!! standby 20 track 1 decrement 20
+!
+interface Vlan30
+ ip address 10.30.0.2 255.255.255.0
+ standby version 2
+!! standby 30 ip 10.30.0.1
+!! standby 30 priority 90
+!! standby 30 preempt
+!
+track 1 ip route 0.0.0.0 0.0.0.0 reachability
+!
+ip prefix-list OUT-ISPA seq 5  permit 203.0.113.0/24
+!!ip prefix-list OUT-ISPA seq 10 permit 203.0.113.0/25
+!
+route-map ISPA-OUT permit 10
+ match ip address prefix-list OUT-ISPA
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 10.255.0.2 remote-as 64500
+ neighbor 10.255.0.2 update-source Loopback0
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+!!  network 203.0.113.0 mask 255.255.255.128
+  neighbor 192.0.2.1 activate
+  neighbor 192.0.2.1 route-map ISPA-OUT out
+  neighbor 10.255.0.2 activate
+  neighbor 10.255.0.2 next-hop-self
+ exit-address-family
+!
+ip route 203.0.113.0 255.255.255.0 Null0
+ip route 203.0.113.0 255.255.255.128 Null0`;
+const AAR2=AAR1.replace('hostname R1','hostname R2').replace('10.20.0.2','10.20.0.3').replace('10.30.0.2','10.30.0.3').replace('standby 20 priority 110','standby 20 priority 90').replace('!! standby 20 track 1 decrement 20\n','').replace('standby 30 priority 90\n!! standby 30 preempt','standby 30 priority 110\n!! standby 30 preempt\n!! standby 30 track 1 decrement 20').replace(/OUT-ISPA/g,'OUT-ISPB').replace('permit 203.0.113.0/25','permit 203.0.113.128/25').replace(/ISPA-OUT/g,'ISPB-OUT').replace('router-id 10.255.0.1','router-id 10.255.0.2').replace(/192\.0\.2\.1 /g,'192.0.2.5 ').replace(/10\.255\.0\.2 /g,'10.255.0.1 ').replace('remote-as 64501','remote-as 64502').replace('network 203.0.113.0 mask 255.255.255.128','network 203.0.113.128 mask 255.255.255.128').replace('ip route 203.0.113.0 255.255.255.128 Null0','ip route 203.0.113.128 255.255.255.128 Null0');
+function pgActact(){return chap({spec:'aa',
+ lede:`Paying for two links and using one hurts. <b>Active / active</b> uses both: outbound is split by which router a user subnet uses as gateway, inbound by announcing <b>more-specific halves</b> of your block to different providers. The covering /24 goes to both, so either link can still carry everything.`,
+ intro:[['Two halves, two directions',table(['Direction','How it is split','Lever'],[['Outbound','VLAN 20 → R1 → ISP-A · VLAN 30 → R2 → ISP-B','HSRP active router per VLAN; each router prefers its own ISP'],['Inbound','.0/25 via ISP-A · .128/25 via ISP-B','longest match beats any AS_PATH or LP'],['Safety net','/24 to both','used when one half is withdrawn']])],
+  ['Before you start',`<ul class="ul"><li>Many providers filter anything longer than <b>/24</b> on the internet. Splitting works for a /23 or larger block (announce /24s). With only a /24 you can split inbound only with communities / prepending, not by halves.</li><li>Size each link and firewall for <b>100%</b> of the traffic — a failure puts everything on one side.</li><li>Use interface or route tracking on HSRP so a dead ISP also moves the gateway.</li><li>Stateful firewalls: keep NAT pools per ISP so return traffic uses the same path.</li></ul>`]],
+ cfgNote:'The diagram uses .0/25 and .128/25 to keep the example small. On the real internet use /24s carved from a /23 or larger.',
+ cfg:[['R1',AAR1],['R2',AAR2]],
+ ver:[['Halves sent',`R1# show ip bgp neighbors 192.0.2.1 advertised-routes
+ *>  203.0.113.0/24   0.0.0.0     0   32768 i
+ *>  203.0.113.0/25   0.0.0.0     0   32768 i
+Total number of prefixes 2`],['HSRP',`R1# show standby brief
+Interface Grp Pri P State   Active    Standby   Virtual IP
+Vl20      20  110 P Active  local     10.20.0.3 10.20.0.1
+Vl30      30  90  P Standby 10.30.0.3 local     10.30.0.1`]],
+ mist:['<b>Announcing prefixes longer than /24</b> to the internet — they are filtered by most networks.','<b>Forgetting the covering aggregate</b> — a failure makes half your servers unreachable.','<b>One router\'s half leaking to the other ISP</b> through iBGP — outbound prefix-lists per ISP.','<b>No tracking</b> on HSRP: gateway stays on the router whose ISP is down, traffic hairpins over iBGP.','<b>NAT on one shared pool</b> — replies come back on the "wrong" ISP and the firewall drops them.'],
+ use:[['Split outbound','gateway (HSRP / VRRP group) per VLAN, or LP per destination prefix'],['Split inbound','more-specific prefixes per ISP + aggregate to both'],['Fine-tune inbound','prepend / communities on one half'],['ECMP outbound on one router','<code>maximum-paths 2</code> (needs identical AS_PATH; or <code>bgp bestpath as-path multipath-relax</code>)']],
+ quiz:[{q:'ISP-A fails. How do users of 203.0.113.0/25 servers still reach them?',o:['They cannot','Via the /24 announced to ISP-B','ISP-A keeps announcing it'],a:1,x:'The covering aggregate via ISP-B is used once the more-specific is withdrawn.'},{q:'Why does longest match beat prepending?',o:['It does not','Routers forward on the most specific prefix before BGP attributes are compared between different prefixes','Because MED is lower'],a:1,x:'/25 and /24 are different prefixes. The forwarding table always picks the longest match.'}]})}
+
+/* ======================= eBGP TO A CARRIER ======================= */
+SPECS.car={id:'car',title:'Single provider: static or BGP? — click a situation',W:900,H:620,defSel:'ce',flowNames:{out:'Users → internet'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  isp:{kind:'isp',x:90,y:140,w:240,h:80,t:'ISP-A PE',tag:'AS 64501',l:['behind a media converter','192.0.2.1']},
+  lte:{kind:'isp',x:580,y:140,w:230,h:72,t:'LTE backup',tag:'NAT, no BGP',l:['cellular router 10.0.9.1']},
+  ce:{kind:'router',x:330,y:310,w:240,h:86,t:'CE',tag:'AS 64500',l:['Gi0/0/0 192.0.2.2 → ISP','Gi0/0/1 10.0.9.2 → LTE']},
+  lan:{kind:'host',x:330,y:480,w:240,h:62,t:'Office LAN',l:['10.20.0.0/16 · NAT on CE']}},
+ links:[['inet','isp'],['inet','lte',{kind:'wan'}],['isp','ce',{kind:'ebgp',label:'L2 hand-off',sub:'192.0.2.0/30',dx:-40}],['lte','ce',{kind:'wan',label:'backup',dx:40}],['ce','lan',{kind:'lan'}]],
+ modes:{
+  st:{label:'Static default',note:'<code>ip route 0.0.0.0 0.0.0.0 192.0.2.1</code> plus a floating static to LTE (AD 250). Simple, and fine as long as the only failure is your own interface going down.',flows:[{c:'out',path:['lan','ce','isp','inet']}],badge:{ce:'static 0/0 → 192.0.2.1'}},
+  stf:{label:'Static: PE dies',note:'The ISP\'s router fails, but the media converter keeps <b>your</b> interface up. The static route stays in the table, the floating static never takes over: <b>black hole</b> until someone notices. (IP SLA tracking can fix this, but it is one more thing to maintain.)',flows:[{c:'out',path:['lan','ce','isp']}],down:{nodes:['isp']},badge:{ce:'Gi0/0/0 up/up — static stays'}},
+  bgp:{label:'eBGP default',note:'The ISP sends 0.0.0.0/0 over eBGP (and you announce your prefix if you have one). The default is only in the table while the session is alive. BFD checks the path every 300 ms.',flows:[{c:'out',path:['lan','ce','isp','inet']}],badge:{ce:'BGP 0/0 · BFD up'}},
+  bgpf:{label:'eBGP: PE dies',note:'BFD misses 3 packets (≈ 900 ms), the BGP session drops, the BGP default is removed and the floating static to LTE is installed. Users see a short pause, not an outage.',flows:[{c:'out',path:['lan','ce','lte','inet']}],down:{nodes:['isp']},badge:{ce:'BFD down → LTE in < 1 s'}}},
+ info:mkInfo({ce:{st:mini('CE# show ip route 0.0.0.0\n  Known via "static", distance 1\n  * 192.0.2.1'),stf:mini('CE# show ip interface brief | i Gi0/0/0\nGi0/0/0   192.0.2.2   YES manual up   up\nCE# show ip route 0.0.0.0\n  Known via "static", distance 1\n  * 192.0.2.1          ← dead next hop, still used'),bgp:mini('CE# show ip route 0.0.0.0\n  Known via "bgp 64500", distance 20\n  * 192.0.2.1\nCE# show bfd neighbors\n192.0.2.1   1/7   Up   Up   Gi0/0/0'),bgpf:mini('%BFD-6-BFD_SESS_DESTROYED: neighbor 192.0.2.1\n%BGP-5-ADJCHANGE: neighbor 192.0.2.1 Down BFD adjacency down\nCE# show ip route 0.0.0.0\n  Known via "static", distance 250\n  * 10.0.9.1')},
+  isp:{stf:nt('Router failed. Your link light stays green because the media converter is still powered.'),bgpf:nt('Router failed.'),_:nt('Provider edge router. Sends a default route over eBGP in the BGP design.')},
+  lte:nt('Cellular backup. Only used when no better default exists (AD 250 floating static).')})};
+function pgCarrier(){return chap({spec:'car',
+ lede:`Do you need BGP with a <b>single provider</b>? Often not — a static default works. BGP (or tracking) earns its place when the provider can fail <b>without your interface going down</b>, when you have your own public prefix, or when you have a backup path that must take over automatically.`,
+ intro:[['When static is enough',`<ul class="ul"><li>One provider, provider-assigned IP addresses (PA space).</li><li>Direct fibre / copper where a failure takes the interface down.</li><li>No backup path to switch to.</li></ul>`],
+  ['When eBGP helps',`<ul class="ul"><li>Your <b>own prefix</b> (PI space) that must be announced.</li><li>A backup (LTE, second circuit) that must take over automatically.</li><li>A <b>layer-2 hand-off</b> (media converter, switch, Metro-E) where the link stays up when the ISP is gone.</li><li>The ISP offers routes worth having (their customers, regional content).</li><li>You plan to add a second provider later.</li></ul>`]],
+ cfg:[['CE — eBGP',`hostname CE
+!
+interface GigabitEthernet0/0/0
+ description ISP-A (L2 hand-off)
+ ip address 192.0.2.2 255.255.255.252
+!! bfd interval 300 min_rx 300 multiplier 3
+!
+ip prefix-list DEFAULT-ONLY seq 5 permit 0.0.0.0/0
+!
+route-map ISP-IN permit 10
+ match ip address prefix-list DEFAULT-ONLY
+!
+route-map ISP-OUT deny 10
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ bgp log-neighbor-changes
+!! neighbor 192.0.2.1 remote-as 64501
+!! neighbor 192.0.2.1 fall-over bfd
+ neighbor 192.0.2.1 password <MD5-KEY-FROM-ISP>
+ !
+ address-family ipv4
+  neighbor 192.0.2.1 activate
+  neighbor 192.0.2.1 route-map ISP-IN in
+  neighbor 192.0.2.1 route-map ISP-OUT out
+  neighbor 192.0.2.1 maximum-prefix 5
+ exit-address-family
+!
+! backup: only used when BGP has no default
+!!ip route 0.0.0.0 0.0.0.0 10.0.9.1 250 name LTE-BACKUP`,'ISP-OUT denies everything: with PA addresses you have nothing to announce. With your own prefix, permit it instead.'],
+  ['CE — static + IP SLA',`ip sla 10
+ icmp-echo 192.0.2.1 source-interface GigabitEthernet0/0/0
+ frequency 5
+ip sla schedule 10 life forever start-time now
+!
+track 10 ip sla 10 reachability
+ delay down 10 up 30
+!
+ip route 0.0.0.0 0.0.0.0 192.0.2.1 track 10
+ip route 0.0.0.0 0.0.0.0 10.0.9.1 250`,'The no-BGP alternative. Better: probe something beyond the PE (e.g. a public resolver) — pinging only the PE misses failures deeper in the ISP.']],
+ ver:[['Session',`CE# show ip bgp summary
+Neighbor     V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd
+192.0.2.1    4 64501     812     805  1d10h            1`],['Default source',`CE# show ip route 0.0.0.0
+Routing entry for 0.0.0.0/0, supernet
+  Known via "bgp 64500", distance 20, metric 0, candidate default path`]],
+ mist:['<b>Static default left in place</b> next to BGP — AD 1 beats eBGP (20), failover never happens.','<b>Floating static AD lower than 20</b> — LTE becomes primary.','<b>No BFD</b> on an L2 hand-off: failover waits up to 180 s (hold time).','<b>Accepting a full table</b> on a small CE: memory and CPU for no benefit; take a default.','<b>Announcing PA space</b> or private ranges by mistake — deny everything outbound if you have nothing to announce.'],
+ use:[['eBGP admin distance','20 (iBGP 200)'],['Floating static','AD above 20, e.g. 250'],['Faster failure detection','BFD 300 ms × 3, or <code>timers 10 30</code> if the ISP has no BFD'],['Receive only a default','prefix-list 0.0.0.0/0'],['Guard against mistakes','<code>maximum-prefix</code> in, deny-all or your prefix out']],
+ quiz:[{q:'Your interface stays up when the ISP router fails. What happens with a plain static default?',o:['Traffic fails over to the backup','Traffic is black-holed — the static route stays','The router reboots'],a:1,x:'A static route only goes away when the next hop interface goes down (or with tracking).'},{q:'Which AD should the LTE floating static have when the primary default comes from eBGP?',o:['1','Lower than 20','Higher than 20 (e.g. 250)'],a:2,x:'It must lose to the eBGP default (AD 20).'}]})}
+
+/* ======================= MPLS L3VPN ======================= */
+SPECS.mp={id:'mp',title:'Branches over an MPLS L3VPN — click a situation',W:960,H:640,defSel:'b1',flowNames:{out:'Branch 1 → Branch 2',dc:'Branch 1 → internet (via HQ)'},
+ nodes:{inet:{kind:'internet',x:690,y:16,w:240,h:58,t:'Internet',s:'via HQ firewall'},
+  hq:{kind:'router',x:690,y:150,w:240,h:86,t:'CE-HQ',tag:'site AS',l:['10.20.0.0/16','sends default to MPLS']},
+  mpls:{kind:'isp',x:330,y:240,w:280,h:86,t:'MPLS provider',tag:'AS 64520',l:['PEs, VRF CUST-A']},
+  b1:{kind:'router',x:40,y:440,w:240,h:86,t:'CE-BR1',tag:'site AS',l:['10.31.0.0/24']},
+  b2:{kind:'router',x:690,y:440,w:240,h:86,t:'CE-BR2',tag:'site AS',l:['10.32.0.0/24']},
+  hqfw:{kind:'host',x:330,y:30,w:260,h:62,t:'HQ firewall',l:['internet breakout']}},
+ links:[['inet','hq',{kind:'wan',o:'v'}],['hq','mpls',{kind:'ebgp',label:'eBGP',dx:20}],['mpls','b1',{kind:'ebgp',label:'eBGP',dx:-40}],['mpls','b2',{kind:'ebgp',label:'eBGP',dx:40}],['hq','hqfw',{kind:'lan'}]],
+ modes:{
+  loop:{label:'Same AS everywhere',note:'Every site uses AS 64500. CE-BR2 receives Branch 1\'s route with AS_PATH <code>64520 64500</code>, sees <b>its own AS</b> and drops it (eBGP loop prevention). Branches cannot reach each other or the HQ default — although every session is up.',flows:[{c:'out',path:['b1','mpls']},{c:'dc',path:['b1','mpls']}],badge:{b2:'drops paths containing 64500',b1:'no routes received'}},
+  asov:{label:'Fix: as-override',note:'The provider configures <code>as-override</code> on its PEs: 64500 in the path is replaced with 64520, so the CE no longer sees its own AS. (The customer-side equivalent is <code>allowas-in</code> on each CE.) Branch-to-branch and branch-to-internet now work.',flows:[{c:'out',path:['b1','mpls','b2']},{c:'dc',path:['b1','mpls','hq','inet']}],badge:{mpls:'as-override on PEs',b2:'path 64520 64520'}},
+  uniq:{label:'Best: AS per site',note:'Give each site its own private AS (HQ 64600, BR1 64601, BR2 64602). Paths are readable (<code>64520 64601</code> = from Branch 1), no loop tricks are needed, and troubleshooting is easy.',flows:[{c:'out',path:['b1','mpls','b2']},{c:'dc',path:['b1','mpls','hq','inet']}],badge:{b1:'AS 64601',b2:'AS 64602',hq:'AS 64600'}},
+  hqdown:{label:'HQ CE fails',note:'The default route from HQ is withdrawn: branches lose internet (unless they have local breakout as backup) but still reach each other through the provider.',flows:[{c:'out',path:['b1','mpls','b2']}],down:{nodes:['hq']},badge:{b1:'no default · branches OK'}}},
+ info:mkInfo({b1:{loop:mini('CE-BR1# show ip bgp summary\nNeighbor     V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd\n192.0.2.9    4 64520     310     300  05:11:09        0\n! routes arrive but are denied: own AS in path'),asov:bgpT('CE-BR1',[['*>','0.0.0.0','192.0.2.9',0,'',0,'64520 64520 i'],['*>','10.31.0.0/24','0.0.0.0',0,'',32768,'i'],['*>','10.32.0.0/24','192.0.2.9',0,'',0,'64520 64520 i']]),uniq:bgpT('CE-BR1',[['*>','0.0.0.0','192.0.2.9',0,'',0,'64520 64600 i'],['*>','10.31.0.0/24','0.0.0.0',0,'',32768,'i'],['*>','10.32.0.0/24','192.0.2.9',0,'',0,'64520 64602 i']]),hqdown:bgpT('CE-BR1',[['*>','10.31.0.0/24','0.0.0.0',0,'',32768,'i'],['*>','10.32.0.0/24','192.0.2.9',0,'',0,'64520 64602 i']])},
+  b2:{loop:mini('CE-BR2# debug ip bgp updates   (lab only)\nBGP(0): 192.0.2.13 rcv UPDATE about 10.31.0.0/24 -- DENIED due to: AS-PATH contains our own AS;'),_:nt('Mirror of Branch 1.')},
+  mpls:mini('! provider side, for reference\nrouter bgp 64520\n address-family ipv4 vrf CUST-A\n  neighbor 192.0.2.10 remote-as 64500\n  neighbor 192.0.2.10 activate\n  neighbor 192.0.2.10 as-override'),
+  hq:{hqdown:nt('Down.'),_:mini('router bgp 64500\n address-family ipv4\n  neighbor 192.0.2.1 default-originate\n  network 10.20.0.0 mask 255.255.0.0')}})};
+function pgMpls(){return chap({spec:'mp',
+ lede:`In an <b>MPLS L3VPN</b> the provider is a big router in the middle: each of your sites (CE) runs eBGP to the provider edge (PE), the provider carries your routes in a VRF, and every site learns every other site. The classic trap is <b>using the same AS at every site</b>.`,
+ intro:[['The customer',`<p>HQ (10.20.0.0/16) with the internet firewall, and branches (10.31.0.0/24, 10.32.0.0/24) on an MPLS L3VPN from AS 64520. Branches use HQ for internet: HQ sends a default route into the VPN.</p>`],
+  ['Pick one',table(['Option','Who configures','Notes'],[['AS per site (private 64512–65534)','you','clearest; recommended for new designs'],['as-override','provider (PE)','common with "one AS for the whole customer"'],['allowas-in','you (CE)','accept paths containing your own AS; <b>needs care</b> if a site is dual-homed (loop risk) — use <code>allowas-in 1</code>'],['SoO community','provider','with as-override on multi-homed sites, prevents routes looping back into the same site']])]],
+ cfg:[['CE-BR1 (AS per site)',`hostname CE-BR1
+!
+ip prefix-list BR1-LAN seq 5 permit 10.31.0.0/24
+!
+route-map TO-MPLS permit 10
+ match ip address prefix-list BR1-LAN
+!
+router bgp 64601
+ bgp router-id 10.255.1.1
+ neighbor 192.0.2.9 remote-as 64520
+ neighbor 192.0.2.9 description MPLS PE
+ !
+ address-family ipv4
+  network 10.31.0.0 mask 255.255.255.0
+  neighbor 192.0.2.9 activate
+  neighbor 192.0.2.9 route-map TO-MPLS out
+ exit-address-family`,'Outbound filter: a branch only ever announces its own LAN — never what it learned from MPLS.'],
+  ['CE-BR1 (allowas-in)',`router bgp 64500
+ address-family ipv4
+  neighbor 192.0.2.9 activate
+!!  neighbor 192.0.2.9 allowas-in 1`,'Accept paths with our AS once. Only when the provider will not do as-override and you cannot renumber.'],
+  ['CE-HQ',`hostname CE-HQ
+!
+router bgp 64600
+ neighbor 192.0.2.1 remote-as 64520
+ !
+ address-family ipv4
+  network 10.20.0.0 mask 255.255.0.0
+  neighbor 192.0.2.1 activate
+!!  neighbor 192.0.2.1 default-originate
+ exit-address-family
+!
+ip route 10.20.0.0 255.255.0.0 Null0`,'default-originate sends 0.0.0.0/0 to the provider even without a default in the RIB. Consider making it '+lk('condef','conditional')+'.']],
+ ver:[['Routes per site',`CE-BR1# show ip bgp
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  0.0.0.0          192.0.2.9                0             0 64520 64600 i
+ *>  10.20.0.0/16     192.0.2.9                0             0 64520 64600 i
+ *>  10.31.0.0/24     0.0.0.0                  0         32768 i
+ *>  10.32.0.0/24     192.0.2.9                0             0 64520 64602 i`],['Loop drop',`CE-BR2# show ip bgp neighbors 192.0.2.13 | include denied|AS loop
+    AS_PATH loop:                       12          n/a`,'The AS_PATH loop counter shows routes dropped because they contain your own AS.']],
+ mist:['<b>Same AS everywhere</b> without as-override / allowas-in — sessions up, zero routes.','<b>allowas-in on a dual-homed site</b> without SoO — a site can re-learn its own routes through the provider.','<b>Branch re-announcing MPLS routes</b> (e.g. to a local internet backup) — filter outbound to the site LAN only.','<b>Unconditional default-originate at HQ</b> — branches keep sending internet traffic to HQ while HQ\'s internet is down.','<b>Overlapping site subnets</b> — the VPN cannot fix duplicate addressing.'],
+ use:[['New design','private AS per site'],['Provider uses one AS for you','ask for as-override (+ SoO for multi-homed)'],['Cannot change either','<code>allowas-in 1</code> on the CE'],['Internet via HQ','<code>default-originate</code> at HQ (conditional if possible)'],['Backup over the internet','IPsec + BGP ('+lk('vpnbk','VPN backup')+')']],
+ quiz:[{q:'All sites use AS 64500. Sessions are up but branches receive 0 prefixes. Why?',o:['The provider filters them','eBGP loop prevention: the path contains the CE\'s own AS','Missing next-hop-self'],a:1,x:'A router drops eBGP paths containing its own AS. Fix with AS per site, as-override or allowas-in.'},{q:'Who configures as-override?',o:['The provider, on the PE','You, on the CE'],a:0,x:'as-override is a PE feature. allowas-in is the CE-side alternative.'}]})}
+
+/* ======================= CLOUD ======================= */
+SPECS.cl={id:'cl',title:'Private connection to AWS — click a situation, then a device',W:960,H:660,defSel:'r1',flowNames:{out:'On-prem → VPC',in:'VPC → on-prem'},
+ nodes:{vpc:{kind:'saas',x:360,y:16,w:240,h:70,t:'VPC',tag:'AWS',l:['10.100.0.0/16']},
+  aws:{kind:'isp',x:330,y:136,w:300,h:90,t:'AWS gateway',tag:'AS 64512',l:['VGW / TGW / DX gateway','Amazon side ASN (default 64512)']},
+  dx1:{kind:'isp',x:60,y:280,w:240,h:72,t:'DX location 1',tag:'10 Gb',l:['private VIF, VLAN 101']},
+  dx2:{kind:'isp',x:660,y:280,w:240,h:72,t:'DX location 2',tag:'10 Gb',l:['private VIF, VLAN 102']},
+  r1:{kind:'router',x:60,y:420,w:240,h:86,t:'DC-R1',tag:'AS 64500',l:['169.254.10.1/30','primary']},
+  r2:{kind:'router',x:660,y:420,w:240,h:86,t:'DC-R2',tag:'AS 64500',l:['169.254.20.1/30','secondary']},
+  dc:{kind:'host',x:360,y:560,w:240,h:66,t:'Data centre',l:['10.20.0.0/16 summary']}},
+ links:[['vpc','aws'],['aws','dx1',{kind:'wan'}],['aws','dx2',{kind:'wan'}],['dx1','r1',{kind:'ebgp',label:'eBGP + BFD',sub:'MD5',dx:-60}],['dx2','r2',{kind:'ebgp',label:'eBGP + BFD',sub:'MD5',dx:60}],['r1','r2',{kind:'ibgp',label:'iBGP'}],['r1','dc',{kind:'lan',o:'v'}],['r2','dc',{kind:'lan',o:'v'}]],
+ modes:{
+  nopol:{label:'No policy',note:'Both routers announce 10.20.0.0/16 equally. On-prem picks DX1 or DX2 per router (eBGP over iBGP), and AWS may <b>load-share</b> (ECMP) across both — replies return on either link. Fine for routers, painful for stateful firewalls in the path.',flows:[{c:'out',path:['dc','r1','dx1','aws','vpc']},{c:'in',path:['vpc','aws','dx1','r1','dc']},{c:'in',path:['vpc','aws','dx2','r2','dc']}],badge:{aws:'equal paths → ECMP'}},
+  pol:{label:'Primary / secondary',note:'<b>Outbound:</b> DC-R1 sets LP 200 on routes from AWS. <b>Inbound:</b> DC-R1 tags 10.20.0.0/16 with <code>7224:7300</code> (AWS high local preference), DC-R2 with <code>7224:7100</code> (low). AWS now sends everything to DX1. Communities beat prepending for AWS: they are checked first.',flows:[{c:'out',path:['dc','r1','dx1','aws','vpc']},{c:'in',path:['vpc','aws','dx1','r1','dc']}],badge:{r1:'LP 200 in · 7224:7300 out',r2:'7224:7100 out',aws:'prefers DX1'}},
+  dx1:{label:'DX1 fails',note:'BFD (AWS default 300 ms × 3) brings the session down within about a second. Both sides fall back to DX2. Test this before go-live — AWS lets you run a failover test on a VIF from the console.',flows:[{c:'out',path:['dc','r1','r2','dx2','aws','vpc']},{c:'in',path:['vpc','aws','dx2','r2','dc']}],down:{links:[['dx1','r1']]},badge:{r1:'uses R2 via iBGP',aws:'only DX2'}}},
+ info:mkInfo({r1:{nopol:bgpT('DC-R1',[['*>','10.100.0.0/16','169.254.10.2',0,'',0,'64512 i'],['* i','','10.255.0.2',0,100,0,'64512 i'],['*>','10.20.0.0/16','0.0.0.0',0,'',32768,'i']]),pol:bgpT('DC-R1',[['*>','10.100.0.0/16','169.254.10.2',0,200,0,'64512 i'],['*>','10.20.0.0/16','0.0.0.0',0,'',32768,'i']])+nt('DC-R2 now prefers this LP 200 path over its own, so it stops advertising its DX2 copy over iBGP.'),dx1:bgpT('DC-R1',[['*>i','10.100.0.0/16','10.255.0.2',0,100,0,'64512 i'],['*>','10.20.0.0/16','0.0.0.0',0,'',32768,'i']])},
+  r2:{nopol:bgpT('DC-R2',[['*>','10.100.0.0/16','169.254.20.2',0,'',0,'64512 i'],['* i','','10.255.0.1',0,100,0,'64512 i']]),pol:bgpT('DC-R2',[['*>i','10.100.0.0/16','10.255.0.1',0,200,0,'64512 i'],['*','','169.254.20.2',0,'',0,'64512 i']]),dx1:bgpT('DC-R2',[['*>','10.100.0.0/16','169.254.20.2',0,'',0,'64512 i']])},
+  aws:{nopol:mini('AWS route table (TGW / VGW) for 10.20.0.0/16\n  via DX1 VIF   64500\n  via DX2 VIF   64500     ← equal: ECMP'),pol:mini('AWS route table for 10.20.0.0/16\n  via DX1 VIF   64500  community 7224:7300  ← best\n  via DX2 VIF   64500  community 7224:7100'),dx1:mini('AWS route table for 10.20.0.0/16\n  via DX2 VIF   64500  ← only path')},
+  dx1:nt('A Direct Connect location: a colocation building where your circuit meets AWS. A VIF (virtual interface) is one VLAN + one BGP session on that circuit.'),
+  vpc:nt('Your network inside AWS. It learns on-prem routes through the gateway (route propagation).')})};
+const CLR1=`hostname DC-R1
+!
+interface TenGigabitEthernet0/1/0.101
+ description AWS DX1 private VIF
+ encapsulation dot1Q 101
+ ip address 169.254.10.1 255.255.255.252
+!! bfd interval 300 min_rx 300 multiplier 3
+!
+ip bgp-community new-format
+ip prefix-list ONPREM-SUMMARY seq 5 permit 10.20.0.0/16
+ip prefix-list AWS-VPC       seq 5 permit 10.100.0.0/16
+!
+!!route-map AWS-IN permit 10
+!! match ip address prefix-list AWS-VPC
+!! set local-preference 200
+!
+!!route-map AWS-OUT permit 10
+!! match ip address prefix-list ONPREM-SUMMARY
+!! set community 7224:7300
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ neighbor 169.254.10.2 remote-as 64512
+ neighbor 169.254.10.2 description AWS DX1
+ neighbor 169.254.10.2 password <KEY-FROM-AWS-CONSOLE>
+ neighbor 169.254.10.2 fall-over bfd
+ neighbor 10.255.0.2 remote-as 64500
+ neighbor 10.255.0.2 update-source Loopback0
+ !
+ address-family ipv4
+  network 10.20.0.0 mask 255.255.0.0
+  neighbor 169.254.10.2 activate
+!!  neighbor 169.254.10.2 send-community
+  neighbor 169.254.10.2 route-map AWS-IN in
+  neighbor 169.254.10.2 route-map AWS-OUT out
+  neighbor 169.254.10.2 maximum-prefix 50 80
+  neighbor 10.255.0.2 activate
+  neighbor 10.255.0.2 next-hop-self
+ exit-address-family
+!
+ip route 10.20.0.0 255.255.0.0 Null0`;
+const CLR2=`hostname DC-R2
+!
+ip prefix-list ONPREM-SUMMARY seq 5 permit 10.20.0.0/16
+!
+route-map AWS-OUT permit 10
+ match ip address prefix-list ONPREM-SUMMARY
+!! set community 7224:7100
+!
+router bgp 64500
+ bgp router-id 10.255.0.2
+ neighbor 169.254.20.2 remote-as 64512
+ neighbor 169.254.20.2 password <KEY-FROM-AWS-CONSOLE>
+ neighbor 169.254.20.2 fall-over bfd
+ neighbor 10.255.0.1 remote-as 64500
+ neighbor 10.255.0.1 update-source Loopback0
+ !
+ address-family ipv4
+  network 10.20.0.0 mask 255.255.0.0
+  neighbor 169.254.20.2 activate
+  neighbor 169.254.20.2 send-community
+  neighbor 169.254.20.2 route-map AWS-OUT out
+  neighbor 169.254.20.2 maximum-prefix 50 80
+  neighbor 10.255.0.1 activate
+  neighbor 10.255.0.1 next-hop-self
+ exit-address-family
+!
+ip route 10.20.0.0 255.255.0.0 Null0`;
+function pgCloud(){return chap({spec:'cl',
+ lede:`Private cloud connections — <b>AWS Direct Connect</b>, <b>Azure ExpressRoute</b>, <b>Google Cloud Interconnect</b> — are all eBGP sessions from your router to the cloud provider. The rules are the same as with an ISP: announce a few summaries, use Local Preference for your outbound side and the provider\'s own tools (communities, prepend, MED) for the way back.`,
+ intro:[['Terms in plain words (AWS)',table(['Term','What it is'],[['Direct Connect (DX)','a physical circuit from your router to AWS at a DX location'],['DX location','the colocation building where the circuit meets AWS'],['VIF','virtual interface = one VLAN + one BGP session on the circuit (private VIF → your VPCs)'],['VGW / TGW / DX gateway','the AWS-side router your BGP session ends on'],['Amazon side ASN','AWS\'s AS number on that gateway (default 64512, can be changed)']])],
+  ['The design',`<ul class="ul"><li>Two DX connections at <b>two different locations</b>, one per router.</li><li>Announce one <b>summary</b> (10.20.0.0/16) — the number of routes you can announce per session is limited (around 100 on a private VIF at the time of writing; above the limit the session goes down).</li><li>BFD and MD5 on both sessions.</li><li>Primary / secondary with LP inbound and AWS local-preference communities outbound.</li></ul>`]],
+ cfg:[['DC-R1 (primary)',CLR1],['DC-R2 (secondary)',CLR2]],
+ ver:[['Session',`DC-R1# show ip bgp summary | begin Neighbor
+Neighbor        V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd
+169.254.10.2    4 64512     420     418  03:29:02        1
+10.255.0.2      4 64500     380     382  1w2d            2`],['Community sent',`DC-R1# show ip bgp 10.20.0.0/16
+  Local
+    0.0.0.0 from 0.0.0.0 (10.255.0.1)
+      Origin IGP, localpref 100, weight 32768, valid, sourced, local, best
+DC-R1# show ip bgp neighbors 169.254.10.2 | include Community
+    Community attribute sent to this neighbor`,'The community is added by the outbound route-map, so it does not show on the local route. Confirm "Community attribute sent" and check the AWS route table.']],
+ extra:card('Same idea, three clouds',table(['','AWS Direct Connect','Azure ExpressRoute','Google Cloud Interconnect'],[['BGP session to','VGW / TGW / DX gateway','Microsoft edge (MSEE)','Cloud Router'],['Cloud ASN','64512 by default (configurable)','12076','your choice (private) — 16550 for Partner Interconnect'],['Peering addresses','your /30 (or link-local assigned by AWS)','two /30s you supply: you use the first IP, Microsoft the second','link-local 169.254.x.x assigned by Google'],['Redundancy','two connections, two locations','every circuit has primary + secondary links: run BGP on both','two VLAN attachments in different edge availability domains'],['Steer cloud → on-prem','communities 7224:7100 / 7200 / 7300, AS_PATH prepend','AS_PATH prepend (and connection weight on the Azure side for on-prem → Azure)','MED (route priority), AS_PATH'],['Steer on-prem → cloud','your Local Preference','your Local Preference','your Local Preference'],['Fast failover','BFD (enabled on the AWS side)','BFD supported','BFD supported']]))+tip('Cloud features change: check the current provider documentation for limits, community values and BFD defaults before you build.'),
+ mist:['<b>Announcing too many prefixes</b> — exceeding the per-session limit takes the session down. Summarise.','<b>Both DX connections at one location</b> — one building failure takes both.','<b>Expecting prepend to beat AWS communities</b> — AWS checks its LP communities first.','<b>Forgetting send-community</b> — AWS never sees 7224:7300.','<b>Asymmetric paths through a firewall</b> on-prem (no policy mode).','<b>Never testing failover</b> — use the provider\'s failover test before go-live.'],
+ use:[['Primary / secondary to AWS','LP in + 7224:7300 / 7224:7100 out'],['Primary / secondary to Azure','LP in + prepend on secondary out'],['Primary / secondary to Google','LP in + higher MED on secondary out'],['VPN as last resort','AWS prefers DX over VPN for the same prefix; on-prem, give VPN routes the lowest LP']],
+ quiz:[{q:'Which community makes AWS prefer the path via DC-R1?',o:['7224:7100','7224:7300','no-export'],a:1,x:'7224:7300 = high local preference inside AWS; 7224:7100 = low.'},{q:'Why announce one summary instead of every on-prem subnet?',o:['It is faster','The number of routes per session is limited; above the limit the session goes down','AWS ignores specifics'],a:1,x:'Keep well under the provider\'s route limit.'}]})}
+
+/* ======================= ROUTE REFLECTORS ======================= */
+SPECS.rr={id:'rr',title:'iBGP at scale — click a situation, then a router',W:960,H:640,defSel:'c2',flowNames:{adv:'ISP-A default route being spread inside AS 64500'},
+ nodes:{ispa:{kind:'isp',x:80,y:16,w:240,h:64,t:'ISP-A',tag:'AS 64501'},
+  ispb:{kind:'isp',x:640,y:16,w:240,h:64,t:'ISP-B',tag:'AS 64502'},
+  e1:{kind:'router',x:80,y:140,w:240,h:76,t:'EDGE-1',tag:'RR client',l:['Lo0 10.255.0.1']},
+  e2:{kind:'router',x:640,y:140,w:240,h:76,t:'EDGE-2',tag:'RR client',l:['Lo0 10.255.0.2']},
+  rr1:{kind:'core',x:200,y:300,w:240,h:76,t:'CORE-1',tag:'route reflector',l:['Lo0 10.255.0.11']},
+  rr2:{kind:'core',x:520,y:300,w:240,h:76,t:'CORE-2',tag:'route reflector',l:['Lo0 10.255.0.12']},
+  c1:{kind:'router',x:80,y:470,w:240,h:76,t:'CAMPUS',tag:'RR client',l:['Lo0 10.255.0.21']},
+  c2:{kind:'router',x:640,y:470,w:240,h:76,t:'DC',tag:'RR client',l:['Lo0 10.255.0.22']}},
+ links:[['ispa','e1',{kind:'ebgp'}],['ispb','e2',{kind:'ebgp'}],['e1','rr1',{kind:'ibgp'}],['e1','rr2',{kind:'ibgp'}],['e2','rr1',{kind:'ibgp'}],['e2','rr2',{kind:'ibgp'}],['c1','rr1',{kind:'ibgp'}],['c1','rr2',{kind:'ibgp'}],['c2','rr1',{kind:'ibgp'}],['c2','rr2',{kind:'ibgp'}],['rr1','rr2',{kind:'ibgp',label:'iBGP'}]],
+ modes:{
+  hub:{label:'Hub iBGP, no RR',note:'Every router peers only with the two cores, as normal iBGP. EDGE-1 sends its ISP-A route to the cores — and the cores <b>stop</b> there: an iBGP-learned route is never passed to another iBGP peer. CAMPUS, DC and EDGE-2 never learn it.',flows:[{c:'adv',path:['ispa','e1','rr1']},{c:'adv',path:['ispa','e1','rr2']}],badge:{rr1:'has route · keeps it',c1:'missing ISP-A routes',c2:'missing ISP-A routes'}},
+  mesh:{label:'Full mesh',note:'The textbook fix: every router peers with every other router. 6 routers = 15 sessions; 20 routers = 190 sessions, and each new router means touching all others. It works, but it does not scale.',flows:[{c:'adv',path:['ispa','e1','rr1']},{c:'adv',path:['ispa','e1','c1']},{c:'adv',path:['ispa','e1','e2']},{c:'adv',path:['ispa','e1','c2']}],badge:{e1:'peers with all 5',c2:'learns directly from EDGE-1'}},
+  rr:{label:'Route reflectors',note:'The cores become <b>route reflectors</b>, the others their <b>clients</b>. A reflector may pass a client\'s route to its other clients. Each client needs only 2 sessions (one per RR), and adding a router touches only the RRs. The next hop is <b>not</b> changed by reflection — the edges still need next-hop-self.',flows:[{c:'adv',path:['ispa','e1','rr1','c1']},{c:'adv',path:['ispa','e1','rr1','c2']},{c:'adv',path:['ispa','e1','rr1','e2']}],badge:{rr1:'reflects to all clients',c2:'*>i via 10.255.0.1'}},
+  rrdown:{label:'CORE-1 fails',note:'Clients peer with <b>both</b> reflectors, so CORE-2 still reflects everything. Give both RRs the same cluster-id (or leave unique IDs — both designs work; the same ID saves memory, unique IDs give more paths).',flows:[{c:'adv',path:['ispa','e1','rr2','c1']},{c:'adv',path:['ispa','e1','rr2','c2']},{c:'adv',path:['ispa','e1','rr2','e2']}],down:{nodes:['rr1']},badge:{rr2:'reflecting alone'}}},
+ info:mkInfo({c2:{hub:mini('DC# show ip bgp 0.0.0.0\n% Network not in table'),mesh:bgpT('DC',[['*>i','0.0.0.0','10.255.0.1',0,100,0,'64501 i'],['* i','','10.255.0.2',0,100,0,'64502 i']]),rr:mini('DC# show ip bgp 0.0.0.0\nPaths: (2 available, best #1)\n  64501\n    10.255.0.1 (metric 3) from 10.255.0.11 (10.255.0.11)\n      Origin IGP, localpref 100, valid, internal, best\n      Originator: 10.255.0.1, Cluster list: 10.255.0.100'),rrdown:mini('DC# show ip bgp 0.0.0.0\n  64501\n    10.255.0.1 (metric 3) from 10.255.0.12 (10.255.0.12)\n      Origin IGP, localpref 100, valid, internal, best\n      Originator: 10.255.0.1, Cluster list: 10.255.0.100')+nt('"from" now shows CORE-2.')},
+  rr1:{rrdown:nt('Down.'),_:mini('CORE-1# show ip bgp summary\nNeighbor      V   AS  Up/Down  State/PfxRcd\n10.255.0.1    4 64500   1w0d            1\n10.255.0.2    4 64500   1w0d            1\n10.255.0.12   4 64500   1w0d            2\n10.255.0.21   4 64500   1w0d            1\n10.255.0.22   4 64500   1w0d            1')},
+  e1:mini('EDGE-1: 2 iBGP sessions (CORE-1, CORE-2) + eBGP ISP-A\nnext-hop-self towards both RRs')})};
+function pgRr(){return chap({spec:'rr',
+ lede:`iBGP routers do not pass routes learned from one iBGP peer to another (split-horizon), so plain iBGP needs a <b>full mesh</b>: n×(n−1)/2 sessions. <b>Route reflectors</b> relax that rule: a reflector passes its clients\' routes to its other clients, so each router needs only a session to each reflector.`,
+ intro:[['Sessions needed',table(['Routers','Full mesh','2 reflectors'],[['4','6','5'],['6','15','9'],['10','45','17'],['20','190','37'],['50','1225','97']])],
+  ['Reflection rules',table(['Route learned from','Reflected to'],[['eBGP peer','all clients and non-clients'],['a client','all other clients and non-clients'],['a non-client','clients only']])+nt('Loop protection: ORIGINATOR_ID (the router that first sent it) and CLUSTER_LIST (reflectors it passed). A router ignores a route that carries its own router ID or cluster ID.')]],
+ cfg:[['CORE-1 (RR)',`hostname CORE-1
+!
+router bgp 64500
+ bgp router-id 10.255.0.11
+!! bgp cluster-id 10.255.0.100
+ neighbor RR-CLIENTS peer-group
+ neighbor RR-CLIENTS remote-as 64500
+ neighbor RR-CLIENTS update-source Loopback0
+ neighbor RR-CLIENTS password <IBGP-KEY>
+ neighbor 10.255.0.1  peer-group RR-CLIENTS
+ neighbor 10.255.0.2  peer-group RR-CLIENTS
+ neighbor 10.255.0.21 peer-group RR-CLIENTS
+ neighbor 10.255.0.22 peer-group RR-CLIENTS
+ neighbor 10.255.0.12 remote-as 64500
+ neighbor 10.255.0.12 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor RR-CLIENTS activate
+!!  neighbor RR-CLIENTS route-reflector-client
+  neighbor 10.255.0.1  peer-group RR-CLIENTS
+  neighbor 10.255.0.2  peer-group RR-CLIENTS
+  neighbor 10.255.0.21 peer-group RR-CLIENTS
+  neighbor 10.255.0.22 peer-group RR-CLIENTS
+  neighbor 10.255.0.12 activate
+ exit-address-family`,'CORE-2 is the same with its own router-id. The RR-to-RR session is a normal (non-client) iBGP session.'],
+  ['EDGE-1 (client)',`hostname EDGE-1
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 10.255.0.11 remote-as 64500
+ neighbor 10.255.0.11 update-source Loopback0
+ neighbor 10.255.0.12 remote-as 64500
+ neighbor 10.255.0.12 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 192.0.2.1 activate
+  neighbor 10.255.0.11 activate
+!!  neighbor 10.255.0.11 next-hop-self
+  neighbor 10.255.0.12 activate
+!!  neighbor 10.255.0.12 next-hop-self
+ exit-address-family`,'Clients need no special command — they do not know they are clients.']],
+ ver:[['Client view',`DC# show ip bgp 0.0.0.0
+  64501
+    10.255.0.1 (metric 3) from 10.255.0.11 (10.255.0.11)
+      Origin IGP, localpref 100, valid, internal, best
+      Originator: 10.255.0.1, Cluster list: 10.255.0.100`,'"from" = the reflector, next hop = the edge, Originator = the edge\'s router ID.'],['RR clients',`CORE-1# show ip bgp neighbors 10.255.0.22 | include Route-Reflector
+  Route-Reflector Client`]],
+ mist:['<b>Forgetting next-hop-self on the edges</b> — reflectors do not change the next hop.','<b>Clients peering with only one RR</b> — RR failure isolates them.','<b>RR not in the forwarding path</b> but chosen paths differ from the shortest exit (RR picks its own best and reflects only that). Use <code>bgp additional-paths</code> or place RRs sensibly.','<b>Peer-group without activate in the address-family</b> — sessions up, no routes.'],
+ use:[['Up to ~4 iBGP routers','full mesh is fine'],['More routers / growth','2 route reflectors'],['Config on clients','none — just peer with both RRs'],['Loop protection','ORIGINATOR_ID + CLUSTER_LIST'],['Next hop for reflected routes','unchanged — next-hop-self on edges']],
+ quiz:[{q:'CORE has a route from EDGE-1 (iBGP). Will it pass it to DC (iBGP) without RR configuration?',o:['Yes','No — iBGP split-horizon'],a:1,x:'Without route-reflector-client, iBGP-learned routes are not re-advertised to iBGP peers.'},{q:'A reflected route\'s next hop is…',o:['the route reflector','unchanged (still the edge, or the ISP without next-hop-self)'],a:1,x:'Reflection does not modify the next hop.'}]})}
+
+/* ======================= CONDITIONAL DEFAULT ======================= */
+SPECS.cd={id:'cd',title:'Only advertise a default when you can deliver it — click a situation',W:900,H:640,defSel:'e1',flowNames:{out:'LAN → internet'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  ispa:{kind:'isp',x:90,y:130,w:230,h:72,t:'ISP-A',tag:'AS 64501',l:['sends 198.51.100.0/24 too']},
+  ispb:{kind:'isp',x:580,y:130,w:230,h:72,t:'ISP-B',tag:'AS 64502'},
+  e1:{kind:'router',x:90,y:290,w:230,h:86,t:'EDGE-1',tag:'AS 64500',l:['default to firewall','weight-preferred']},
+  e2:{kind:'router',x:580,y:290,w:230,h:86,t:'EDGE-2',tag:'AS 64500',l:['default to firewall']},
+  fw:{kind:'host',x:330,y:440,w:240,h:72,t:'Firewall cluster',tag:'AS 64550',l:['eBGP to both edges']},
+  lan:{kind:'host',x:330,y:560,w:240,h:58,t:'LAN',l:['10.20.0.0/16']}},
+ links:[['inet','ispa'],['inet','ispb'],['ispa','e1',{kind:'ebgp',label:'eBGP',dx:-50}],['ispb','e2',{kind:'ebgp',label:'eBGP',dx:50}],['e1','fw',{kind:'ebgp',label:'eBGP',sub:'0.0.0.0/0 only',o:'v',dx:-40}],['e2','fw',{kind:'ebgp',label:'eBGP',sub:'0.0.0.0/0 only',o:'v',dx:40}],['fw','lan',{kind:'lan'}]],
+ modes:{
+  normal:{label:'Normal',note:'Both edges send the firewall only a default route (<code>default-originate</code>); the firewall prefers EDGE-1. The edges are not iBGP neighbours — each has just its own ISP.',flows:[{c:'out',path:['lan','fw','e1','ispa','inet']}],badge:{fw:'0/0 via EDGE-1 preferred'}},
+  bad:{label:'ISP-A fails — plain default',note:'<code>default-originate</code> without a condition sends 0.0.0.0/0 <b>whether or not</b> EDGE-1 can reach the internet. The firewall keeps sending traffic to EDGE-1, which has nowhere to send it: <b>black hole</b>.',flows:[{c:'out',path:['lan','fw','e1']}],down:{links:[['ispa','e1']]},badge:{e1:'still advertises 0/0!',fw:'still prefers EDGE-1'}},
+  good:{label:'ISP-A fails — conditional',note:'With <code>default-originate route-map ISPA-ALIVE</code>, EDGE-1 sends the default only while a route learned from ISP-A (198.51.100.0/24 here) is in its table. ISP-A fails → that route goes → the default is withdrawn → the firewall uses EDGE-2.',flows:[{c:'out',path:['lan','fw','e2','ispb','inet']}],down:{links:[['ispa','e1']]},badge:{e1:'default withdrawn',fw:'0/0 via EDGE-2'}}},
+ info:mkInfo({e1:{normal:bgpT('EDGE-1',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i'],['*>','198.51.100.0/24','192.0.2.1',0,'',0,'64501 i']]),bad:bgpT('EDGE-1',[['','(empty: ISP-A down)','',0,'','','']])+mini('EDGE-1# show ip bgp neighbors 10.0.1.2 advertised-routes\n Originating default network 0.0.0.0'),good:mini('EDGE-1# show ip bgp neighbors 10.0.1.2 | include default\n  Default information originate, default not sent')+nt('The route-map no longer matches a route in the RIB, so the default is not sent.')},
+  fw:{normal:mini('FW BGP: 0.0.0.0/0  via 10.0.1.1 (EDGE-1)  ← best (weight)\n                   via 10.0.2.1 (EDGE-2)'),bad:mini('FW BGP: 0.0.0.0/0  via 10.0.1.1 (EDGE-1)  ← best, but dead end'),good:mini('FW BGP: 0.0.0.0/0  via 10.0.2.1 (EDGE-2)  ← only path')}})};
+function pgCondef(){return chap({spec:'cd',
+ lede:`Sending a default route downstream says "give me everything, I can deliver it". <b>Conditional advertisement</b> makes that promise honest: advertise the default (or any prefix) only while a route that proves the upstream is alive is present.`,
+ intro:[['Two Cisco tools',table(['Tool','What it does'],[['<code>default-originate route-map X</code>','sends 0.0.0.0/0 only if a route matching X is in the routing table'],['<code>advertise-map A exist-map B</code>','advertises the prefixes in A only while B\'s prefix is in the BGP table'],['<code>advertise-map A non-exist-map B</code>','advertises A only while B is <b>missing</b> — classic backup announcement']])],
+  ['Choosing the trigger',`<ul class="ul"><li>Use a route that only exists when the upstream works: a prefix the ISP sends (their own block), or their default route.</li><li>Not your own Null0 static — it is always there.</li><li>Not the ISP link subnet — it stays up when the ISP\'s core fails.</li><li>With a full table, pick a few stable large prefixes and match all of them.</li></ul>`]],
+ cfg:[['EDGE-1',`hostname EDGE-1
+!
+ip prefix-list ISPA-PROOF seq 5 permit 198.51.100.0/24
+ip prefix-list DEFAULT    seq 5 permit 0.0.0.0/0
+!
+!!route-map ISPA-ALIVE permit 10
+!! match ip address prefix-list ISPA-PROOF
+!
+route-map FW-OUT permit 10
+ match ip address prefix-list DEFAULT
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 10.0.1.2 remote-as 64550
+ neighbor 10.0.1.2 description Firewall cluster
+ !
+ address-family ipv4
+  neighbor 192.0.2.1 activate
+  neighbor 10.0.1.2 activate
+!!  neighbor 10.0.1.2 default-originate route-map ISPA-ALIVE
+  neighbor 10.0.1.2 route-map FW-OUT out
+ exit-address-family`,'FW-OUT stops anything else learned from ISP-A from reaching the firewall. The originated default is still sent.'],
+  ['advertise-map',`! announce our backup /24 to ISP-B only while ISP-A's route is missing
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+ip prefix-list ISPA-PROOF seq 5 permit 198.51.100.0/24
+!
+route-map ADV permit 10
+ match ip address prefix-list OUR-PREFIX
+route-map ISPA-ROUTE permit 10
+ match ip address prefix-list ISPA-PROOF
+!
+router bgp 64500
+ address-family ipv4
+!!  neighbor 192.0.2.5 advertise-map ADV non-exist-map ISPA-ROUTE`,'The condition is checked every 60 s by default (<code>bgp scan-time</code> / <code>advertise-map … check</code> timers vary by release) — not instant.']],
+ ver:[['Sent or not',`EDGE-1# show ip bgp neighbors 10.0.1.2 | include Default
+  Default information originate, default sent
+
+EDGE-1# show ip bgp neighbors 192.0.2.5 | include Condition
+  Condition-map ISPA-ROUTE, Advertise-map ADV, status: Withdraw`]],
+ mist:['<b>Trigger that never disappears</b> (Null0 static, link subnet).','<b>Trigger that flaps</b> — the default flaps with it; choose stable prefixes.','<b>Forgetting the outbound filter</b> — the firewall also gets the ISP\'s other routes.','<b>Expecting instant reaction</b> from advertise-map — it runs on a timer.'],
+ use:[['Default only when upstream works','<code>default-originate route-map</code>'],['Backup prefix only on failure','<code>advertise-map … non-exist-map</code>'],['Prefix only while another exists','<code>advertise-map … exist-map</code>']],
+ quiz:[{q:'Which trigger is a bad choice for a conditional default?',o:['A prefix learned from the ISP','The ISP\'s default route','Your own static route to Null0'],a:2,x:'It is always present, so the default would always be sent.'}]})}
+
+/* ======================= IPSEC VPN BACKUP ======================= */
+SPECS.vpn={id:'vpn',vpn:true,title:'MPLS primary, IPsec backup — click a situation, then a device',W:960,H:660,defSel:'hqvpn',flowNames:{out:'Branch → HQ',in:'HQ → branch (return)'},
+ nodes:{mpls:{kind:'isp',x:350,y:90,w:260,h:76,t:'MPLS provider',tag:'AS 64520',l:['L3VPN']},
+  br:{kind:'router',x:40,y:270,w:240,h:92,t:'BR-01',tag:'AS 64601',l:['MPLS 192.0.2.10','Tunnel0 10.99.0.2']},
+  brlan:{kind:'host',x:40,y:480,w:240,h:62,t:'Branch LAN',l:['10.31.0.0/24']},
+  inet:{kind:'internet',x:350,y:560,w:260,h:58,t:'Internet',s:'IPsec rides here'},
+  hqce:{kind:'router',x:700,y:90,w:240,h:86,t:'CE-HQ',tag:'AS 64500',l:['to MPLS','iBGP to VPN-HQ']},
+  hqlan:{kind:'host',x:700,y:290,w:240,h:66,t:'HQ LAN',l:['10.20.0.0/16 · core']},
+  hqvpn:{kind:'router',x:700,y:460,w:240,h:86,t:'VPN-HQ',tag:'AS 64500',l:['Tunnel0 10.99.0.1','iBGP to CE-HQ']}},
+ links:[['br','mpls',{kind:'ebgp',label:'eBGP',dx:-30}],['mpls','hqce',{kind:'ebgp',label:'eBGP'}],['br','brlan',{kind:'lan'}],['hqce','hqlan',{kind:'lan'}],['hqvpn','hqlan',{kind:'lan'}],['br','inet',{kind:'wan',o:'v'}],['inet','hqvpn',{kind:'wan'}],['br','hqvpn',{kind:'vpn',label:'IPsec + eBGP',sub:'Tunnel0 10.99.0.0/30',dx:-40,dy:-30}]],
+ modes:{
+  asym:{label:'Branch policy only',note:'BR-01 prefers MPLS (LP 200), so traffic to HQ goes over MPLS. But HQ sees the branch prefix twice: via MPLS (<code>64520 64601</code>) and via the tunnel (<code>64601</code>) — the tunnel is <b>shorter</b>, so replies return over IPsec. Asymmetric: the HQ firewall drops the replies as out-of-state.',flows:[{c:'out',path:['brlan','br','mpls','hqce','hqlan']},{c:'in',path:['hqlan','hqvpn','br','brlan']}],badge:{br:'LP 200 on MPLS routes',hqvpn:'tunnel path is shorter!'}},
+  sym:{label:'Policy on both sides',note:'VPN-HQ sets <b>LP 50</b> on everything received over the tunnel and BR-01 prepends its prefix towards the tunnel. Now both directions prefer MPLS — symmetric, firewall-friendly — and the tunnel stays up, ready.',flows:[{c:'out',path:['brlan','br','mpls','hqce','hqlan']},{c:'in',path:['hqlan','hqce','mpls','br','brlan']}],badge:{br:'LP 200 MPLS · prepend to tunnel',hqvpn:'LP 50 on tunnel routes'}},
+  down:{label:'MPLS fails at the branch',note:'BR-01\'s MPLS session drops; the provider withdraws the branch prefix. Only the tunnel paths are left on both sides: traffic moves to IPsec in both directions. Use BFD or short timers over the tunnel for fast detection.',flows:[{c:'out',path:['brlan','br','hqvpn','hqlan']},{c:'in',path:['hqlan','hqvpn','br','brlan']}],down:{links:[['br','mpls']]},badge:{br:'only tunnel left',hqvpn:'only path to 10.31.0.0/24'}}},
+ info:mkInfo({hqvpn:{asym:bgpT('VPN-HQ',[['*>','10.31.0.0/24','10.99.0.2',0,'',0,'64601 i'],['* i','','10.255.0.1',0,100,0,'64520 64601 i']])+nt('eBGP via tunnel: path length 1 beats 2. CE-HQ hears this from VPN-HQ and also prefers it (LP equal, shorter path).'),sym:bgpT('VPN-HQ',[['*','10.31.0.0/24','10.99.0.2',0,50,0,'64601 64601 64601 i'],['*>i','','10.255.0.1',0,100,0,'64520 64601 i']]),down:bgpT('VPN-HQ',[['*>','10.31.0.0/24','10.99.0.2',0,50,0,'64601 64601 64601 i']])},
+  br:{asym:bgpT('BR-01',[['*>','10.20.0.0/16','192.0.2.9',0,200,0,'64520 64500 i'],['*','','10.99.0.1',0,100,0,'64500 i']])+nt('LP beats the shorter tunnel path — outbound is fine.'),sym:bgpT('BR-01',[['*>','10.20.0.0/16','192.0.2.9',0,200,0,'64520 64500 i'],['*','','10.99.0.1',0,100,0,'64500 i']]),down:bgpT('BR-01',[['*>','10.20.0.0/16','10.99.0.1',0,100,0,'64500 i']])},
+  hqce:{asym:bgpT('CE-HQ',[['*','10.31.0.0/24','192.0.2.1',0,'',0,'64520 64601 i'],['*>i','','10.255.0.3',0,100,0,'64601 i']])+nt('eBGP over iBGP is step 7, but AS_PATH length (step 4) already chose the tunnel path.'),sym:bgpT('CE-HQ',[['*>','10.31.0.0/24','192.0.2.1',0,'',0,'64520 64601 i']])+nt('VPN-HQ now prefers CE-HQ\'s path itself, so it no longer advertises the tunnel path.'),down:bgpT('CE-HQ',[['*>i','10.31.0.0/24','10.255.0.3',0,50,0,'64601 64601 64601 i']])}})};
+function pgVpnbk(){return chap({spec:'vpn',
+ lede:`A common branch design: <b>MPLS</b> as the primary WAN, an <b>IPsec tunnel over the internet</b> as backup, with BGP running over both. The trap is that the tunnel is a <b>shorter</b> AS path than MPLS, so without policy on <b>both</b> ends the return traffic picks the tunnel.`,
+ intro:[['The rule',`<p><b>Every</b> router that can choose between the paths needs a reason to prefer MPLS:</p><ul class="ul"><li>Branch outbound: LP 200 on MPLS routes (or LP 50 on tunnel routes).</li><li>HQ outbound (the return path): LP 50 on routes learned over the tunnel, on VPN-HQ — shared over iBGP with CE-HQ.</li><li>Optional extra: prepend the branch prefix towards the tunnel.</li></ul>`],
+  ['Tunnel design notes',table(['',''],[['Tunnel type','route-based (VTI): <code>tunnel mode ipsec ipv4</code>'],['BGP over tunnel','eBGP between tunnel addresses (TTL 1 is fine)'],['MTU','<code>ip mtu 1400</code> + <code>ip tcp adjust-mss 1360</code> on the tunnel'],['Detection','BFD over the tunnel or <code>timers 10 30</code>'],['Recursion','never learn the tunnel destination over the tunnel']])]],
+ cfg:[['BR-01',`hostname BR-01
+!
+interface Tunnel0
+ description IPsec backup to HQ
+ ip address 10.99.0.2 255.255.255.252
+ ip mtu 1400
+ ip tcp adjust-mss 1360
+ tunnel source GigabitEthernet0/0/1
+ tunnel destination 203.0.113.20
+ tunnel mode ipsec ipv4
+ tunnel protection ipsec profile HQ-VPN
+!
+ip prefix-list BR-LAN seq 5 permit 10.31.0.0/24
+!
+!!route-map MPLS-IN permit 10
+!! set local-preference 200
+!
+route-map MPLS-OUT permit 10
+ match ip address prefix-list BR-LAN
+!
+!!route-map TUN-OUT permit 10
+!! match ip address prefix-list BR-LAN
+!! set as-path prepend 64601 64601
+!
+router bgp 64601
+ bgp router-id 10.255.1.1
+ neighbor 192.0.2.9 remote-as 64520
+ neighbor 10.99.0.1 remote-as 64500
+ neighbor 10.99.0.1 timers 10 30
+ !
+ address-family ipv4
+  network 10.31.0.0 mask 255.255.255.0
+  neighbor 192.0.2.9 activate
+  neighbor 192.0.2.9 route-map MPLS-IN in
+  neighbor 192.0.2.9 route-map MPLS-OUT out
+  neighbor 10.99.0.1 activate
+  neighbor 10.99.0.1 route-map TUN-OUT out
+ exit-address-family
+!
+! tunnel destination always via the internet link
+ip route 203.0.113.20 255.255.255.255 198.51.100.1`,'The IKEv2 / IPsec profile "HQ-VPN" is omitted — any route-based profile works.'],
+  ['VPN-HQ',`hostname VPN-HQ
+!
+!!route-map TUN-IN permit 10
+!! set local-preference 50
+!
+ip prefix-list HQ-NETS seq 5 permit 10.20.0.0/16
+route-map TUN-OUT permit 10
+ match ip address prefix-list HQ-NETS
+!
+router bgp 64500
+ bgp router-id 10.255.0.3
+ neighbor 10.99.0.2 remote-as 64601
+ neighbor 10.99.0.2 timers 10 30
+ neighbor 10.255.0.1 remote-as 64500
+ neighbor 10.255.0.1 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 10.99.0.2 activate
+!!  neighbor 10.99.0.2 route-map TUN-IN in
+  neighbor 10.99.0.2 route-map TUN-OUT out
+  neighbor 10.255.0.1 activate
+  neighbor 10.255.0.1 next-hop-self
+ exit-address-family`,'LP 50 travels over iBGP to CE-HQ, so the whole HQ prefers MPLS for the return path.']],
+ ver:[['Return path',`CE-HQ# show ip bgp 10.31.0.0
+Paths: (1 available, best #1)
+  64520 64601
+    192.0.2.1 from 192.0.2.1
+      Origin IGP, localpref 100, valid, external, best`,'Only the MPLS path is visible here in the normal state.'],['Tunnel session',`BR-01# show ip bgp summary | include 10.99
+10.99.0.1   4 64500   2210   2205  3d01h   1`,'The tunnel session is up and receiving routes even while unused — that is what makes it a hot standby.']],
+ mist:['<b>Policy on the branch only</b> — asymmetric return, firewall drops.','<b>Learning the tunnel destination over the tunnel</b> — recursive routing, tunnel flaps. Pin it with a static via the internet.','<b>No MSS clamping</b> — large transfers stall over the tunnel.','<b>Default timers over the internet</b> — up to 3 minutes before failover.','<b>Branch announcing MPLS-learned routes into the tunnel</b> — HQ sees other branches via this branch. Filter outbound.'],
+ use:[['Branch: prefer MPLS out','LP 200 on MPLS-learned routes'],['HQ: prefer MPLS for return','LP 50 on tunnel-learned routes'],['Belt and braces','prepend towards the tunnel'],['Fast failover','BFD or <code>timers 10 30</code>'],['Stable tunnel','static to tunnel destination via the internet']],
+ quiz:[{q:'Outbound from the branch uses MPLS, but replies come back over the tunnel. Why?',o:['MPLS is down','HQ sees a shorter AS_PATH via the tunnel and has no policy against it','IPsec is faster'],a:1,x:'The return path is chosen by HQ. Give tunnel routes a low LP there too.'},{q:'Where do you set LP 50 so all HQ routers avoid the tunnel?',o:['On BR-01 outbound','On VPN-HQ inbound from the tunnel (shared over iBGP)','On the MPLS provider'],a:1,x:'LP set inbound on VPN-HQ travels to CE-HQ over iBGP.'}]})}
+
+/* ======================= SECURING BGP ======================= */
+SPECS.sec={id:'sec',title:'Hijacks, leaks and what stops them — click a situation, then a network',W:960,H:660,defSel:'transit',flowNames:{in:'Users → 203.0.113.0/24',atk:'Traffic pulled to the hijacker'},
+ nodes:{user:{kind:'internet',x:350,y:16,w:260,h:58,t:'Internet users'},
+  rpki:{kind:'host',x:30,y:130,w:250,h:76,t:'RPKI validator',l:['ROA: 203.0.113.0/24','max /24 · origin AS 64500']},
+  transit:{kind:'isp',x:350,y:130,w:260,h:76,t:'Transit provider',tag:'AS 64499',l:['route origin validation']},
+  atk:{kind:'fw',x:690,y:130,w:240,h:76,t:'Hijacker',tag:'AS 64511',l:['announces 203.0.113.0/25']},
+  ispa:{kind:'isp',x:350,y:290,w:260,h:72,t:'ISP-A',tag:'AS 64501',l:['our provider']},
+  edge:{kind:'router',x:350,y:430,w:260,h:86,t:'EDGE',tag:'AS 64500',l:['filters · max-prefix · GTSM · MD5']},
+  srv:{kind:'host',x:350,y:570,w:260,h:62,t:'Servers',l:['203.0.113.0/24']}},
+ links:[['user','transit',{kind:'wan'}],['rpki','transit',{kind:'wan',label:'RTR'}],['atk','transit',{kind:'ebgp',label:'eBGP'}],['transit','ispa',{kind:'ebgp',label:'eBGP'}],['ispa','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:110}],['edge','srv',{kind:'lan'}]],
+ modes:{
+  normal:{label:'Normal',note:'We announce 203.0.113.0/24 with origin AS 64500 and have published a matching <b>ROA</b> at our RIR. Every network that validates sees it as <b>Valid</b>.',flows:[{c:'in',path:['user','transit','ispa','edge','srv']}],badge:{transit:'203.0.113.0/24 → Valid'}},
+  hijack:{label:'Hijack, no validation',note:'AS 64511 announces <code>203.0.113.0/25</code> — a <b>more-specific</b>. Longest match beats every BGP attribute, so networks that accept it send half our traffic to the hijacker. Prepending, LP or MED cannot help you here.',flows:[{c:'atk',path:['user','transit','atk']}],badge:{transit:'accepts /25 → hijacked',atk:'more-specific wins'}},
+  rov:{label:'Hijack + RPKI validation',note:'The transit provider validates against RPKI. The /25 from AS 64511 is <b>Invalid</b> (wrong origin AS and longer than max-length /24), so it is dropped. Traffic keeps flowing to us. RPKI protects you only in networks that validate — publish ROAs and ask your providers whether they drop Invalids.',flows:[{c:'in',path:['user','transit','ispa','edge','srv']}],badge:{transit:'/25 Invalid → dropped'}},
+  leak:{label:'We leak — max-prefix',note:'A typo (<code>redistribute ospf</code>, or a missing outbound filter after taking a full table from another ISP) makes EDGE announce thousands of prefixes. ISP-A\'s <b>maximum-prefix</b> for our session trips and shuts it down: the internet is protected, but we are offline. The real fix is on our side: an outbound prefix-list that only ever permits our own block.',flows:[],down:{links:[['ispa','edge']]},badge:{ispa:'max-prefix 10 exceeded',edge:'session shut (Cease 6/1)'}}},
+ info:mkInfo({transit:{normal:mini('TRANSIT# show ip bgp 203.0.113.0/24\n  64501 64500\n    Origin IGP, valid, external, best\n    path RPKI state: valid'),hijack:mini('TRANSIT# show ip bgp 203.0.113.0/25\n  64511\n    Origin IGP, valid, external, best\n    (no RPKI validation configured)'),rov:mini('TRANSIT# show ip bgp 203.0.113.0/25\n  64511\n    Origin IGP, invalid, external\n    path RPKI state: invalid\n    (denied by route-map: match rpki invalid)'),leak:nt('Our prefix is withdrawn because ISP-A shut the session.')},
+  rpki:mini('ROA published at the RIR:\n  prefix 203.0.113.0/24  max-length 24  origin AS 64500\nThe validator downloads ROAs and serves them to routers over RTR (TCP 3323 / 8282 / 323).'),
+  ispa:{leak:mini('%BGP-3-MAXPFXEXCEED: Number of prefixes received from 192.0.2.2 (afi 0): 8211 exceeds limit 10\n%BGP-5-ADJCHANGE: neighbor 192.0.2.2 Down BGP Notification sent\n%BGP-3-NOTIFICATION: sent to neighbor 192.0.2.2 6/1 (Maximum Number of Prefixes Reached)'),_:mini('ISP-A filters our session with a prefix-list built from our IRR route object:\n  permit 203.0.113.0/24\n  maximum-prefix 10')},
+  edge:{leak:mini('EDGE# show ip bgp neighbors 192.0.2.1 advertised-routes | include Total\nTotal number of prefixes 8211          ← should be 1'),_:nt('See the hardened configuration below.')},
+  atk:nt('Could be malicious or a fat-finger. Either way it is an unauthorised origin.')})};
+const SECCFG=`hostname EDGE
+!
+! --- what we accept from ISP-A (full table) ---
+ip prefix-list BOGONS-IN seq 5   deny 0.0.0.0/8 le 32
+ip prefix-list BOGONS-IN seq 10  deny 10.0.0.0/8 le 32
+ip prefix-list BOGONS-IN seq 15  deny 100.64.0.0/10 le 32
+ip prefix-list BOGONS-IN seq 20  deny 127.0.0.0/8 le 32
+ip prefix-list BOGONS-IN seq 25  deny 169.254.0.0/16 le 32
+ip prefix-list BOGONS-IN seq 30  deny 172.16.0.0/12 le 32
+ip prefix-list BOGONS-IN seq 35  deny 192.0.0.0/24 le 32
+ip prefix-list BOGONS-IN seq 40  deny 192.168.0.0/16 le 32
+ip prefix-list BOGONS-IN seq 45  deny 198.18.0.0/15 le 32
+ip prefix-list BOGONS-IN seq 50  deny 224.0.0.0/3 le 32
+!!ip prefix-list BOGONS-IN seq 60  deny 203.0.113.0/24 le 32
+ip prefix-list BOGONS-IN seq 70  deny 0.0.0.0/0 ge 25
+ip prefix-list BOGONS-IN seq 100 permit 0.0.0.0/0 le 24
+!
+! --- what we send: only our own block ---
+!!ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!
+route-map ISPA-IN deny 5
+!! match rpki invalid
+route-map ISPA-IN permit 10
+ match ip address prefix-list BOGONS-IN
+!
+route-map ISPA-OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!
+router bgp 64500
+ bgp router-id 10.255.0.1
+ bgp log-neighbor-changes
+!! bgp rpki server tcp 10.0.0.50 port 3323 refresh 600
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 192.0.2.1 description ISP-A
+!! neighbor 192.0.2.1 password <MD5-KEY-AGREED-WITH-ISP>
+!! neighbor 192.0.2.1 ttl-security hops 1
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+  neighbor 192.0.2.1 activate
+  neighbor 192.0.2.1 route-map ISPA-IN in
+  neighbor 192.0.2.1 route-map ISPA-OUT out
+!!  neighbor 192.0.2.1 maximum-prefix 1100000 90 restart 30
+ exit-address-family
+!
+ip route 203.0.113.0 255.255.255.0 Null0
+!
+! --- only the ISP may talk BGP to us ---
+ip access-list extended EDGE-IN
+ permit tcp host 192.0.2.1 host 192.0.2.2 eq bgp
+ permit tcp host 192.0.2.1 eq bgp host 192.0.2.2
+ deny   tcp any any eq bgp
+ deny   tcp any eq bgp any
+ permit ip any any
+interface GigabitEthernet0/0/0
+ ip access-group EDGE-IN in`;
+function pgSecure(){return chap({spec:'sec',
+ lede:`BGP trusts what neighbours say. Protecting your prefixes means two things: <b>proving</b> to the rest of the internet which AS may announce them (ROA, IRR), and <b>filtering</b> your own sessions so you never accept or send what you should not.`,
+ intro:[['Protect your prefixes (outside you)',table(['Control','What you do'],[['<b>ROA (RPKI)</b>','sign "203.0.113.0/24, max /24, origin AS 64500" in your RIR portal'],['<b>IRR route object</b>','register route: 203.0.113.0/24 origin: AS64500 — ISPs build their filters from it'],['<b>Max-length</b>','keep it equal to what you announce; a loose max-length lets more-specific hijacks look valid'],['<b>Monitoring</b>','alerting service / route collector watching your prefixes and origin']])],
+  ['Protect your sessions (on your router)',table(['Control','Cisco'],[['Inbound filter','bogons, your own prefix, too-specific (/25+)'],['Outbound filter','<code>prefix-list</code> with only your block'],['RPKI drop Invalid','<code>bgp rpki server …</code> + <code>match rpki invalid</code>'],['Session limits','<code>maximum-prefix N 90 restart 30</code>'],['Authentication','<code>password</code> (MD5); TCP-AO where your release and peer support it'],['GTSM','<code>ttl-security hops 1</code> — both sides'],['Control plane','ACL / CoPP: TCP 179 only from the peer']])]],
+ cfgNote:'A hardened single-ISP edge taking a full table. In this guide 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 are examples — on a real router those documentation ranges are bogons too.',
+ cfg:[['EDGE (hardened)',SECCFG,'Highlighted: deny your own prefix inbound, send only your prefix, drop RPKI Invalid, MD5 + GTSM, maximum-prefix.']],
+ ver:[['RPKI',`EDGE# show ip bgp rpki servers
+BGP SOVC neighbor is 10.0.0.50/3323 connected to port 3323
+  Flags 64, Refresh time is 600, Serial number is 3412
+EDGE# show ip bgp rpki table | include 203.0.113
+203.0.113.0/24      24      64500    0    10.0.0.50/3323`],['Validation state',`EDGE# show ip bgp 198.51.100.0/24
+  64501 64510
+    192.0.2.1 from 192.0.2.1
+      Origin IGP, valid, external, best
+      path 7F..., RPKI State valid`],['Limits & auth',`EDGE# show ip bgp neighbors 192.0.2.1 | include Maximum|TTL|md5|Connection state
+  Maximum prefixes allowed 1100000
+  Connection is ECN Disabled, Mininum incoming TTL 254, Outgoing TTL 255
+  Option Flags: ... md5 ...`]],
+ mist:['<b>No outbound filter</b> — the single most common cause of route leaks.','<b>ROA max-length /32</b> "to be flexible" — makes more-specific hijacks Valid.','<b>Forgetting the ROA when you start announcing a new prefix</b> or a new origin AS (e.g. a cloud or DDoS provider announcing for you) — your own route becomes Invalid and is dropped.','<b>max-prefix without restart</b> — a short spike shuts the session until someone clears it.','<b>GTSM on one side only</b> — the session never comes up.','<b>MD5 key change without coordination</b> — the session drops when the hold timer expires.'],
+ use:[['Who may originate my prefix','ROA (RPKI) + IRR route object'],['Stop accepting junk','bogons, own prefix, ge 25 deny'],['Stop sending junk','outbound prefix-list'],['Survive a peer\'s leak','maximum-prefix'],['Spoofed sessions','MD5 / TCP-AO, GTSM, ACL on TCP 179'],['Check the internet\'s view','public route collectors / looking glasses']],
+ quiz:[{q:'A hijacker announces a /25 inside your /24. Which BGP attribute change on your side fixes it?',o:['Prepending less','Higher Local Preference','None — longest match wins; you need ROV in other networks (or announce matching more-specifics)'],a:2,x:'More-specifics win regardless of attributes. RPKI validation elsewhere is the defence.'},{q:'Your ROA says max-length 24. What happens to a /25 from your own AS?',o:['Valid','Invalid — longer than max-length','Not found'],a:1,x:'Announcing longer than max-length makes it Invalid, even from the right AS.'},{q:'Which control protects the internet from <i>your</i> mistakes?',o:['Inbound bogon filter','Outbound prefix-list with only your prefix','RPKI on your router'],a:1,x:'Filter what you send.'}]})}
+
+/* ======================= TROUBLESHOOTING ======================= */
+SPECS.ts={id:'ts',title:'Pick a symptom, then click EDGE or ISP-A',W:900,H:600,defSel:'edge',flowNames:{adv:'Routes / session messages',out:'User traffic'},
+ nodes:{isp:{kind:'isp',x:330,y:16,w:240,h:72,t:'ISP-A',tag:'AS 64501',l:['192.0.2.1']},
+  fw:{kind:'host',x:620,y:150,w:240,h:62,t:'Edge ACL / firewall',l:['must permit TCP 179']},
+  edge:{kind:'router',x:330,y:220,w:240,h:86,t:'EDGE',tag:'AS 64500',l:['192.0.2.2','remote-as 64501 configured']},
+  core:{kind:'core',x:330,y:370,w:240,h:76,t:'CORE',tag:'iBGP',l:['Lo0 10.255.0.3']},
+  users:{kind:'host',x:330,y:500,w:240,h:62,t:'Users'}},
+ links:[['isp','edge',{kind:'ebgp',label:'eBGP',sub:'TCP 179',dx:-110}],['fw','edge',{kind:'lan'}],['edge','core',{kind:'ibgp',label:'iBGP',dx:-90}],['core','users',{kind:'lan'}]],
+ modes:{
+  idle:{label:'Idle',note:'The router is not even trying, or it backs off after errors: neighbour <b>shutdown</b>, <b>no route</b> to the neighbour address, interface down, or an <code>update-source</code> interface without an address.',flows:[],down:{links:[['isp','edge']]},badge:{edge:'State: Idle'}},
+  active:{label:'Active',note:'BGP wants to connect but the <b>TCP session never completes</b>: wrong neighbour IP, ACL / firewall dropping TCP 179, wrong source address (loopback without <code>update-source</code> or without <code>ebgp-multihop</code>), MD5 mismatch (the TCP SYN is dropped — log shows "No MD5 digest" / "Invalid MD5 digest"), or GTSM on one side only.',flows:[{c:'adv',path:['edge','isp']}],down:{links:[['isp','edge']]},badge:{edge:'State: Active',fw:'TCP 179 dropped?'}},
+  notif:{label:'Up, then drops',note:'TCP works, but an OPEN or later message is refused and a <b>NOTIFICATION</b> closes the session. The log tells you exactly why: 2/2 wrong AS, 4/0 hold timer expired (path loss, CPU, MTU), 6/1 max-prefix reached, 6/2 or 6/4 admin shutdown / reset by the peer.',flows:[{c:'adv',path:['edge','isp']},{c:'adv',path:['isp','edge']}],badge:{edge:'NOTIFICATION 2/2 received'}},
+  norts:{label:'Up, 0 prefixes',note:'Established with <b>PfxRcd 0</b> (or the ISP receives nothing from you). Inbound: the ISP is not sending, or your inbound route-map / prefix-list denies everything (implicit deny!). Outbound: <code>network</code> statement does not exactly match a route in the RIB, outbound filter too strict, or the address-family is not activated.',flows:[{c:'adv',path:['isp','edge']}],badge:{edge:'Established · PfxRcd 0'}},
+  notbest:{label:'Route there, not used',note:'The route is in the BGP table without <code>&gt;</code>, or shows "RIB-failure". Typical: next hop inaccessible (missing '+lk('nexthop','next-hop-self')+'), a better path elsewhere (weight / LP), a static or OSPF route with lower admin distance, or iBGP route not synchronised to the IGP on very old configs.',flows:[{c:'adv',path:['isp','edge','core']},{c:'out',path:['users','core']}],badge:{core:'* i (no >) · inaccessible'}}},
+ info:mkInfo({edge:{idle:mini('EDGE# show ip bgp summary | begin Neighbor\nNeighbor     V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd\n192.0.2.1    4 64501       0       0  never    Idle (Admin)\n\nEDGE# show ip route 192.0.2.1\n% Network not in table        ← or no route at all')+nt('"Idle (Admin)" = <code>neighbor … shutdown</code>. "Idle (PfxCt)" = max-prefix tripped without restart.'),
+   active:mini('EDGE# show ip bgp summary | begin Neighbor\n192.0.2.1    4 64501       0       0  never    Active\n\nEDGE# show tcp brief | include 179\nEDGE# telnet 192.0.2.1 179 /source-interface Gi0/0/0\nTrying 192.0.2.1, 179 ...\n% Connection timed out; remote host not responding\n\n%TCP-6-BADAUTH: No MD5 digest from 192.0.2.1(179) to 192.0.2.2(34122)'),
+   notif:mini('%BGP-3-NOTIFICATION: received from neighbor 192.0.2.1 passive 2/2 (peer in wrong AS) 2 bytes FBF4\n%BGP-5-ADJCHANGE: neighbor 192.0.2.1 Down BGP Notification received\n\nEDGE# show ip bgp neighbors 192.0.2.1 | include Last reset\n  Last reset 00:00:12, due to BGP Notification received of session 1, OPEN Message Error (2), Bad Peer AS (2)')+nt('FBF4 is hex for 64500 — the AS the ISP expected. Here the ISP has us as 64500 but we sent something else, or vice versa.'),
+   norts:mini('EDGE# show ip bgp summary | begin Neighbor\n192.0.2.1    4 64501    1210    1188  2d03h            0\n\nEDGE# show ip bgp neighbors 192.0.2.1 received-routes   ! needs soft-reconfig inbound\nTotal number of prefixes 935211\nEDGE# show ip bgp neighbors 192.0.2.1 routes\nTotal number of prefixes 0           ← our inbound policy drops all\n\nEDGE# show ip bgp neighbors 192.0.2.1 advertised-routes\nTotal number of prefixes 0           ← network statement not matching?\nEDGE# show ip route 203.0.113.0 255.255.255.0\n% Network not in table'),
+   notbest:bgpT('EDGE',[['*>','0.0.0.0','192.0.2.1',0,'',0,'64501 i']])+nt('Fine on EDGE — click CORE.')},
+  core:{notbest:mini('CORE# show ip bgp 0.0.0.0\nPaths: (1 available, no best path)\n  64501\n    192.0.2.1 (inaccessible) from 10.255.0.1 (10.255.0.1)\n\nCORE# show ip bgp rib-failure\nNetwork          Next Hop        RIB-failure   RIB-NH Matches\n10.20.0.0/16     10.255.0.1      Higher admin distance   n/a'),_:nt('iBGP to EDGE.')},
+  isp:{notif:mini('ISP side:\nneighbor 192.0.2.2 remote-as 64500    ← what they expect\nyour side: router bgp 64550           ← typo'),_:nt('Ask the ISP for their view: neighbour state, what they send, what they receive from you, and their logs.')},
+  fw:{active:mini('Firewall / ACL in the path must allow, both directions:\n  192.0.2.1 → 192.0.2.2 TCP 179\n  192.0.2.2 → 192.0.2.1 TCP 179\n(either side may open the connection)'),_:nt('Not in the path in this symptom.')}})};
+function pgTrouble(){return chap({spec:'ts',
+ lede:`Almost every BGP problem falls into one of five symptoms. Start with <code>show ip bgp summary</code>: the <b>State/PfxRcd</b> column tells you which one you have, and each has its own short list of causes.`,
+ pre:card('Start here',table(['State/PfxRcd shows','Meaning','Go to'],[['<b>Idle</b>','not trying / backing off','neighbour shutdown, route to peer, interface'],['<b>Active</b> or <b>Connect</b>','TCP to port 179 not completing','IP, ACL, source address, multihop, MD5, GTSM'],['<b>Idle ↔ Established</b> flapping','NOTIFICATION or hold timer','log message code, MTU, CPU, BFD'],['<b>number = 0</b>','up, no routes received','inbound filter, ISP not sending, AF not activated'],['<b>number &gt; 0</b>, but traffic fails','route not best / not in RIB','next hop, admin distance, weight/LP, outbound filter on the other side']]),' style="margin-top:14px"'),
+ cfgT:'Commands to keep at hand',
+ cfg:[['Status',`show ip bgp summary
+show ip bgp neighbors 192.0.2.1
+show ip bgp neighbors 192.0.2.1 | include state|Last reset|hold time|Notification
+show ip bgp 0.0.0.0
+show ip route 0.0.0.0
+show ip bgp rib-failure`],['Routes in / out',`show ip bgp neighbors 192.0.2.1 received-routes   ! with soft-reconfiguration inbound
+show ip bgp neighbors 192.0.2.1 routes            ! accepted after inbound policy
+show ip bgp neighbors 192.0.2.1 advertised-routes ! what we send (before outbound attribute changes)
+show ip bgp regexp _64501$                        ! routes originated by AS 64501
+show ip bgp community 64500:100
+show route-map ISPA-IN                            ! hit counters per sequence`],['TCP / reachability',`ping 192.0.2.1 source GigabitEthernet0/0/0
+telnet 192.0.2.1 179 /source-interface GigabitEthernet0/0/0
+show tcp brief | include 179
+show control-plane host open-ports | include 179
+ping 192.0.2.1 size 1500 df-bit          ! MTU check when the session flaps after Established`],['Fix without outage',`clear ip bgp 192.0.2.1 soft in     ! re-apply inbound policy
+clear ip bgp 192.0.2.1 soft out    ! re-send with outbound policy
+! hard reset only when needed (drops the session):
+clear ip bgp 192.0.2.1`],['Debug (carefully)',`! never on a router with a full table without a filter
+access-list 99 permit 192.0.2.1
+debug ip bgp 192.0.2.1 events
+debug ip bgp 192.0.2.1 updates 99
+undebug all`,'Debug output can overwhelm a busy router. Use <code>logging buffered</code>, not the console, and always <code>undebug all</code>.']],
+ extra:card('NOTIFICATION codes you will see',table(['Code','Meaning','Usual cause'],[['2/2','OPEN: bad peer AS','remote-as mismatch'],['2/3','OPEN: bad BGP identifier','router-id 0.0.0.0 or duplicate'],['2/4','OPEN: unsupported optional parameter','capability mismatch (old software)'],['2/6','OPEN: unacceptable hold time','hold time below 3 s or policy'],['3/x','UPDATE message error','malformed attribute (rare; often software)'],['4/0','hold timer expired','keepalives lost: path loss, CPU, MTU, congestion'],['6/1','Cease: maximum prefixes reached','peer sent more than your limit (or you leaked)'],['6/2','Cease: administrative shutdown','peer shut the neighbour'],['6/4','Cease: administrative reset','peer ran clear ip bgp'],['6/5','Cease: connection rejected','peer not configured for you yet']]),' style="margin-top:14px"'),
+ mist:['<b>Hard clear in production</b> when a soft clear would do.','<b>Checking only the BGP table</b> — always check <code>show ip route</code> too (admin distance wins).','<b>Testing TCP from the wrong source</b> — use the same source the session uses.','<b>Assuming the ISP is sending</b> — ask for their advertised-routes.','<b>Reading advertised-routes</b> as proof of prepends or communities — they are applied after.'],
+ use:[['Which symptom?','<code>show ip bgp summary</code>'],['Why did it drop?','<code>show ip bgp neighbors X | i Last reset</code> + log'],['What came in?','<code>received-routes</code> vs <code>routes</code>'],['Why not best?','<code>show ip bgp &lt;prefix&gt;</code> — read every line'],['Why not in RIB?','<code>show ip bgp rib-failure</code>']],
+ quiz:[{q:'State shows "Active" for hours. First thing to test?',o:['Change the AS number','TCP 179 from the correct source address (ping, telnet 179, ACLs)','clear ip bgp *'],a:1,x:'Active = TCP is not completing.'},{q:'The log shows NOTIFICATION 4/0. What does it mean?',o:['Wrong AS','Hold timer expired — keepalives were lost','Max-prefix reached'],a:1,x:'Look for packet loss, MTU problems, CPU or congestion on the path.'},{q:'received-routes shows 900k prefixes but routes shows 0. Where is the problem?',o:['The ISP','Your inbound policy','The core router'],a:1,x:'Everything arrives and is then denied by your inbound route-map / prefix-list.'}]})}
+
+/* ======================= CONFIG DESIGNER ======================= */
+const DES={host:'EDGE-1',las:'64500',rid:'10.255.0.1',pfx:'203.0.113.0/24',i1ip:'192.0.2.1',i1as:'64501',i1n:'ISP-A',i2on:true,i2ip:'192.0.2.5',i2as:'64502',i2n:'ISP-B',ibon:false,ibip:'10.255.0.2',recv:'default',lp:'200',prep:'3',bfd:true,md5:true,ttl:true,maxp:true,rpki:'',nul:true};
+const v4=s=>/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(s);
+const asn=s=>/^\d+$/.test(s)&&+s>0&&+s<4294967296;
+function cidr(s){const m=/^(\d+\.\d+\.\d+\.\d+)\/(\d+)$/.exec(s.trim());if(!m||!v4(m[1])||+m[2]>32)return null;const b=+m[2],mask=b?((0xffffffff<<(32-b))>>>0):0,ip=m[1].split('.').reduce((a,o)=>(a*256)+ +o,0)>>>0;const net=(ip&mask)>>>0,d=x=>[x>>>24,(x>>>16)&255,(x>>>8)&255,x&255].join('.');return{net:d(net),mask:d(mask),len:b,ok:net===ip}}
+function desCfg(o){const W=[],P=o.pfx.split(/[\s,]+/).filter(Boolean).map(x=>[x,cidr(x)]);
+  if(!asn(o.las))W.push('Local AS is not a valid AS number.');if(!v4(o.rid))W.push('Router ID must be an IPv4 address.');
+  P.forEach(([s,c])=>{if(!c)W.push(`"${s}" is not a valid prefix.`);else{if(!c.ok)W.push(`${s}: host bits set — the network is ${c.net}/${c.len}.`);if(c.len>24)W.push(`${s}: longer than /24 is filtered by most of the internet.`)}});
+  const ns=[['i1',o.i1n,o.i1ip,o.i1as,'primary']];if(o.i2on)ns.push(['i2',o.i2n,o.i2ip,o.i2as,'backup']);
+  ns.forEach(n=>{if(!v4(n[2]))W.push(`${n[1]}: neighbour IP is not valid.`);if(!asn(n[3]))W.push(`${n[1]}: AS is not valid.`);if(n[3]===o.las)W.push(`${n[1]}: same AS as yours — that would be iBGP.`)});
+  if(o.ibon&&!v4(o.ibip))W.push('iBGP peer loopback is not valid.');
+  const pv=P.filter(p=>p[1]),L=[];
+  L.push(`hostname ${o.host}`,'!');
+  pv.forEach((p,i)=>L.push(`ip prefix-list OUR-PREFIX seq ${(i+1)*5} permit ${p[1].net}/${p[1].len}`));
+  if(o.recv==='default')L.push('ip prefix-list RECV seq 5 permit 0.0.0.0/0');else{L.push('ip prefix-list RECV seq 5 deny 0.0.0.0/8 le 32','ip prefix-list RECV seq 10 deny 10.0.0.0/8 le 32','ip prefix-list RECV seq 15 deny 100.64.0.0/10 le 32','ip prefix-list RECV seq 20 deny 127.0.0.0/8 le 32','ip prefix-list RECV seq 25 deny 169.254.0.0/16 le 32','ip prefix-list RECV seq 30 deny 172.16.0.0/12 le 32','ip prefix-list RECV seq 35 deny 192.168.0.0/16 le 32','ip prefix-list RECV seq 40 deny 224.0.0.0/3 le 32');pv.forEach((p,i)=>L.push(`ip prefix-list RECV seq ${50+i*5} deny ${p[1].net}/${p[1].len} le 32`));L.push('ip prefix-list RECV seq 90 deny 0.0.0.0/0 ge 25','ip prefix-list RECV seq 100 permit 0.0.0.0/0 le 24')}
+  L.push('!');
+  ns.forEach(n=>{const N=n[1].toUpperCase().replace(/[^A-Z0-9]+/g,'-');
+    if(o.rpki)L.push(`route-map ${N}-IN deny 5`,' match rpki invalid');
+    L.push(`route-map ${N}-IN permit 10`,' match ip address prefix-list RECV');if(n[4]==='primary'&&o.i2on)L.push(` set local-preference ${o.lp}`);
+    L.push(`route-map ${N}-OUT permit 10`,' match ip address prefix-list OUR-PREFIX');if(n[4]==='backup'&&+o.prep>0)L.push(` set as-path prepend ${Array(+o.prep).fill(o.las).join(' ')}`);L.push('!')});
+  L.push(`router bgp ${o.las}`,` bgp router-id ${o.rid}`,' bgp log-neighbor-changes');if(o.rpki)L.push(` bgp rpki server tcp ${o.rpki} port 3323 refresh 600`);
+  ns.forEach(n=>{L.push(` neighbor ${n[2]} remote-as ${n[3]}`,` neighbor ${n[2]} description ${n[1]}`);if(o.md5)L.push(` neighbor ${n[2]} password <KEY-AGREED-WITH-${n[1].toUpperCase().replace(/[^A-Z0-9]+/g,'-')}>`);if(o.ttl)L.push(` neighbor ${n[2]} ttl-security hops 1`);if(o.bfd)L.push(` neighbor ${n[2]} fall-over bfd`)});
+  if(o.ibon)L.push(` neighbor ${o.ibip} remote-as ${o.las}`,` neighbor ${o.ibip} description iBGP peer`,` neighbor ${o.ibip} update-source Loopback0`);
+  L.push(' !',' address-family ipv4');pv.forEach(p=>L.push(`  network ${p[1].net} mask ${p[1].mask}`));
+  ns.forEach(n=>{const N=n[1].toUpperCase().replace(/[^A-Z0-9]+/g,'-');L.push(`  neighbor ${n[2]} activate`);L.push(`  neighbor ${n[2]} route-map ${N}-IN in`,`  neighbor ${n[2]} route-map ${N}-OUT out`);if(o.maxp)L.push(`  neighbor ${n[2]} maximum-prefix ${o.recv==='default'?10:1100000} 90 restart 30`)});
+  if(o.ibon)L.push(`  neighbor ${o.ibip} activate`,`  neighbor ${o.ibip} next-hop-self`);
+  L.push(' exit-address-family','!');if(o.nul)pv.forEach(p=>L.push(`ip route ${p[1].net} ${p[1].mask} Null0`));
+  if(o.bfd)L.push('!','! on each ISP-facing interface:','!  bfd interval 300 min_rx 300 multiplier 3');
+  if(o.ttl)L.push('! ttl-security must be configured on the ISP side too.');
+  return{cfg:L.join('\n'),W}}
+function desSpec(o){const two=o.i2on,ib=o.ibon,N={inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet',s:o.pfx.split(/[\s,]+/)[0]||''}},Lk=[['inet','i1']];
+  N.i1={kind:'isp',x:two?90:330,y:130,w:230,h:72,t:o.i1n||'ISP 1',tag:'AS '+o.i1as,l:[o.i1ip+(two?' · primary':'')]};
+  N.r={kind:'router',x:two?90:330,y:290,w:230,h:86,t:o.host||'EDGE',tag:'AS '+o.las,l:['router-id '+o.rid,(o.bfd?'BFD ':'')+(o.md5?'MD5 ':'')+(o.ttl?'GTSM':'')]};
+  Lk.push(['i1','r',{kind:'ebgp',label:'eBGP',dx:-50}]);
+  if(two){N.i2={kind:'isp',x:580,y:130,w:230,h:72,t:o.i2n||'ISP 2',tag:'AS '+o.i2as,l:[o.i2ip+' · backup']};Lk.push(['inet','i2']);
+    if(ib){N.p={kind:'router',x:580,y:290,w:230,h:86,t:'iBGP peer',tag:'AS '+o.las,l:['Lo0 '+o.ibip]};Lk.push(['i2','p',{kind:'ebgp',label:'eBGP',dx:50}],['r','p',{kind:'ibgp',label:'iBGP'}])}else Lk.push(['i2','r',{kind:'ebgp',label:'eBGP',dx:60}])}
+  else if(ib){N.p={kind:'router',x:620,y:290,w:230,h:86,t:'iBGP peer',tag:'AS '+o.las,l:['Lo0 '+o.ibip]};Lk.push(['r','p',{kind:'ibgp',label:'iBGP'}])}
+  N.lan={kind:'host',x:two?330:330,y:460,w:240,h:62,t:'LAN / DMZ',l:[o.pfx.split(/[\s,]+/).slice(0,2).join(' ')]};Lk.push(['r','lan',{kind:'lan'}]);if(ib)Lk.push(['p','lan',{kind:'lan'}]);
+  const b2=two?(ib?['p','i2']:['i2']):null;
+  const M={normal:{label:'Normal',note:two?`Outbound prefers ${esc(o.i1n)} (LP ${esc(o.lp)}); inbound prefers ${esc(o.i1n)}${+o.prep?` (prepend ×${esc(o.prep)} to ${esc(o.i2n)})`:''}.`:'Single provider: all traffic via '+esc(o.i1n)+'.',flows:[{c:'out',path:['lan','r','i1','inet']},{c:'in',path:['inet','i1','r','lan']}]}};
+  if(two)M.p1={label:o.i1n+' fails',note:`Traffic moves to ${esc(o.i2n)} in both directions${o.bfd?' within about a second (BFD)':' after the hold timer (up to 180 s)'}.`,flows:[{c:'out',path:ib?['lan','p','i2','inet']:['lan','r','i2','inet']},{c:'in',path:ib?['inet','i2','p','lan']:['inet','i2','r','lan']}],down:{links:[['i1','r']]}};
+  return{id:'des',title:'Live topology from your input',W:900,H:560,defSel:'r',flowNames:{out:'Outbound',in:'Inbound'},nodes:N,links:Lk,modes:M,info:mkInfo({r:nt('Generated configuration is below the form.')})}}
+function desRead(){const g=id=>$('des-'+id);for(const k of Object.keys(DES)){const e=g(k);if(!e)continue;DES[k]=e.type==='checkbox'?e.checked:e.value.trim()}}
+function desRender(){const r=desCfg(DES);SPECS.des=desSpec(DES);const st=TOPO.des;if(st&&!SPECS.des.modes[st.mode])st.mode='normal';const el=$('tc-des');if(el)topoUpdate('des');const pre=$('des-out');if(pre)pre.innerHTML=hl(r.cfg);const w=$('des-warn');if(w)w.innerHTML=r.W.length?r.W.map(x=>`<div>⚠ ${esc(x)}</div>`).join(''):'<div style="color:var(--green)">✓ Inputs look valid.</div>'}
+function pgDesigner(){SPECS.des=desSpec(DES);const r=desCfg(DES);
+ const f=(id,l,ph='')=>`<label class="dfl"><span>${l}</span><input id="des-${id}" value="${esc(DES[id])}" placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`,cb=(id,l)=>`<label class="dcb"><input type="checkbox" id="des-${id}"${DES[id]?' checked':''}> ${l}</label>`;
+ return `<p class="lede">Fill in your peers and prefixes; the diagram and a Cisco IOS-XE configuration update as you type. Everything stays in your browser — nothing is sent anywhere, and passwords are placeholders, never real keys.</p>
+<div class="grid2">${card('Your router',`<div class="dgrid">${f('host','Hostname')}${f('las','Local AS','64500')}${f('rid','Router ID','10.255.0.1')}</div><label class="dfl"><span>Your prefixes (space or comma separated)</span><input id="des-pfx" value="${esc(DES.pfx)}" spellcheck="false"></label><div class="dgrid"><label class="dfl"><span>Receive from ISPs</span><select id="des-recv"><option value="default"${DES.recv==='default'?' selected':''}>default route only</option><option value="full"${DES.recv==='full'?' selected':''}>full table (with bogon filter)</option></select></label>${f('rpki','RPKI validator IP (optional)','10.0.0.50')}</div><div class="dcbs">${cb('bfd','BFD')}${cb('md5','MD5 password')}${cb('ttl','GTSM (ttl-security)')}${cb('maxp','maximum-prefix')}${cb('nul','Null0 statics')}</div>`)}
+${card('Peers',`<div class="dgrid">${f('i1n','Primary name')}${f('i1ip','Neighbour IP')}${f('i1as','Remote AS')}</div>${cb('i2on','Second provider (backup)')}<div class="dgrid">${f('i2n','Backup name')}${f('i2ip','Neighbour IP')}${f('i2as','Remote AS')}</div><div class="dgrid">${f('lp','LP on primary','200')}${f('prep','Prepend × to backup','3')}</div>${cb('ibon','iBGP peer (second router)')}<div class="dgrid">${f('ibip','Peer loopback','10.255.0.2')}</div>`)}</div>
+<div id="des-warn" class="dwarn"></div>
+<div style="margin-top:14px">${topoCard(SPECS.des)}</div>
+${card('Generated configuration',`<div class="cpane"><button class="cpy" data-copy>Copy</button><pre id="des-out" class="code-out">${hl(r.cfg)}</pre></div><p class="note">Review with your provider: AS numbers, neighbour IPs, BFD / MD5 / GTSM must match on both sides. Highlighting is not applied here — every line matters.</p>`,' style="margin-top:14px"')}`}
+document.addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('des-')){desRead();clearTimeout(window.__dt);window.__dt=setTimeout(desRender,180)}});
+document.addEventListener('change',e=>{if(e.target.id&&e.target.id.startsWith('des-')){desRead();desRender()}});
+
+
 /* ---------------- render ---------------- */
-const PAGES={basics,bestpath,dualedge,localpref};
-function render(){const it=MENU.flatMap(g=>g[1]).find(x=>x[0]===PAGE)||MENU[0][1][0];$('main').innerHTML=`<h1 class="pt">${esc(it[1])}</h1>`+(PAGES[PAGE]?PAGES[PAGE]():soon(PAGE));nav()}
+const PAGES={basics,bestpath,dualedge,localpref,weight:pgWeight,aspath:pgAspath,med:pgMed,origin:pgOrigin,community:pgCommunity,nexthop:pgNexthop,oneedge:pgOneedge,actact:pgActact,carrier:pgCarrier,mpls:pgMpls,cloud:pgCloud,rr:pgRr,condef:pgCondef,vpnbk:pgVpnbk,secure:pgSecure,trouble:pgTrouble,designer:pgDesigner};
+function render(){const it=MENU.flatMap(g=>g[1]).find(x=>x[0]===PAGE)||MENU[0][1][0];$('main').innerHTML=`<h1 class="pt">${esc(it[1])}</h1>`+(PAGES[PAGE]?PAGES[PAGE]():soon(PAGE));nav();if(PAGE==='designer')desRender()}
 function go(k){PAGE=k;history.pushState(null,'','#'+k);render();window.scrollTo({top:0})}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){e.preventDefault();go(p.dataset.p);return}
   const t=e.target.closest('[data-cb]');if(t){const id=t.dataset.cb;document.querySelectorAll(`[data-cb="${id}"]`).forEach(b=>b.setAttribute('aria-selected',String(b===t)));document.querySelectorAll(`[data-cbp="${id}"]`).forEach(p=>p.hidden=p.dataset.i!==t.dataset.i);return}
