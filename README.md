@@ -5,10 +5,14 @@ Practical BGP for network engineers who don't want to read 1,000 pages. Each top
 **Live:** https://realcyberjay-crypto.github.io/BGP_Field_Guide/
 
 ## Chapters
-- **Start:** BGP basics (when you need it, TCP 179, eBGP vs iBGP, neighbour states and what "stuck" means, timers, attributes, communities, how prefixes are protected), best-path order
-- **Attributes:** Local Preference — two sites (Atlanta / Dallas) with an interactive topology: no policy, LP 200 on ISP-A, per-prefix SaaS exception (LP 300), ISP-A failure; configs for both edges and the core, verification, mistakes and a quiz
-- **Real-world scenarios:** Two edge routers, active / standby — interactive topology (normal, ISP link down, router failure, without the policy) with R1 / R2 / core configs
-- **Coming next:** Weight, AS_PATH prepend, MED, Origin, communities, next-hop-self; one router with two ISPs, active / active, eBGP to a carrier, MPLS L3VPN, AWS / Azure / Google cloud interconnects, route reflectors, conditional default, IPsec VPN backup; securing BGP (RPKI, IRR, filters, max-prefix, MD5 / TCP-AO, GTSM); troubleshooting; config designer
+Every chapter has its own animated, clickable topology: pick a situation (normal, link down, router down, misconfiguration…) and click any device to see its `show ip bgp` table at that moment. Then Cisco IOS-XE config with the key lines highlighted, verification output, common mistakes, a quick-reference table and a short quiz.
+
+- **Start:** BGP basics (how routes move: eBGP, iBGP, split-horizon, advertising your prefix) · best-path order (which step decides, shown live)
+- **Attributes:** Weight · Local Preference · AS_PATH prepend · MED · Origin · Communities (backup community, RTBH blackholing, internal tagging) · Next-hop-self
+- **Real-world scenarios:** Two edge routers active / standby · One router, two ISPs · Active / active load sharing · eBGP to a carrier (static vs BGP, BFD, LTE backup) · MPLS L3VPN branches (as-override, allowas-in, AS per site) · Cloud: AWS Direct Connect with Azure / Google comparison · Route reflectors vs full mesh · Conditional default route · IPsec VPN backup to MPLS
+- **Securing BGP:** RPKI / ROA, IRR, hijacks and leaks, bogon and outbound filters, max-prefix, MD5, GTSM, control-plane ACL
+- **Troubleshooting:** Idle, Active, NOTIFICATION codes, 0 prefixes, route present but not used — with the commands to run
+- **Config designer:** enter your AS, peers and prefixes; a live topology and a complete Cisco config update as you type (passwords are placeholders, nothing leaves the browser)
 
 Addresses and AS numbers are documentation ranges (RFC 5737 / RFC 5398). Single HTML file, works offline.
 
