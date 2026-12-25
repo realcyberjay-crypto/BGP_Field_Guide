@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BGP Field Guide — CyberJay Field Notes</title>
+<meta name="description" content="Practical BGP for network engineers: basics, attributes and real-world designs, each on its own topology with Cisco IOS-XE configuration.">
+<style>
+/* VOICE: calm field instrument for an engineer dropped into a live bridge call
+   IDEA: a toolbox drawer: pick the vendor box, open it, the right tools are inside
+   PICTURE: vendor tiles on the home screen; inside, the port map and a hop-by-hop path strip
+   COLOUR and TYPE: CyberJay navy with teal / amber / red / green / blue signals; system UI type (no web fonts: zero outbound calls)
+   LAYOUT: home grid of vendor boxes; vendor page = back button, two tabs, commands + paste, results */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f7,#0b1626);--panel:light-dark(#ffffff,#12213a);--panel2:light-dark(#f5f8fb,#0f1c32);--line:light-dark(#d3dce7,#22365a);
+--ink:light-dark(#0c1b2e,#e6edf5);--mute:light-dark(#55657a,#93a4bb);
+--teal:light-dark(#0d9488,#2dd4bf);--amber:light-dark(#b45309,#fbbf24);--red:light-dark(#dc2626,#f87171);
+--green:light-dark(#15803d,#4ade80);--blue:light-dark(#2563eb,#60a5fa);--slate:light-dark(#64748b,#94a3b8);--pink:light-dark(#be185d,#f472b6);--indigo:light-dark(#4f46e5,#818cf8);
+--sans:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--mono:"JetBrains Mono","Cascadia Mono",Consolas,"SF Mono",Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+.wrap{padding:clamp(18px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.08 var(--sans);letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}
+h2{font:650 19px/1.25 var(--sans);margin:0}
+h3{font:700 22px/1.15 var(--sans);margin:0}
+.lede{color:var(--mute);margin:0 0 22px;max-width:70ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+/* home */
+.askgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.askcol{border-top:4px solid var(--c);background:var(--panel2);border-radius:12px;padding:12px 14px}.askcol h3{margin:0 0 8px;font-size:15.5px;color:var(--c)}
+.askq{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14.5px}.askq:first-of-type{border-top:0}
+.askq input{width:18px;height:18px;margin-top:3px;accent-color:var(--teal);flex:none}.askq b{display:block;font-weight:600}.askq small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.askq input:checked+span{opacity:.55}.askq input:checked+span b{text-decoration:line-through}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.vbox{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:14px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:8px;min-height:170px;transition:transform .15s,box-shadow .15s}
+.vbox:hover{transform:translateY(-3px);box-shadow:0 10px 24px -14px light-dark(#0c1b2e66,#000)}
+.vbox:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.vbox .sub{color:var(--mute);font-size:14px}
+.vbox .caps{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px}
+.cap{font-size:12.5px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.cap.ok{color:var(--green);border-color:currentColor}.cap.part{color:var(--amber);border-color:currentColor}
+.vbox .go{font-weight:600;color:var(--c)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:22px}
+.how div{color:var(--mute);font-size:14.5px}.how b{color:var(--ink);display:block;font-size:15.5px}
+/* vendor page */
+.gtop{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 22px;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.gbrand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;cursor:pointer}.gbrand i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--teal);color:#06231f;font-style:normal;font-size:12px;font-weight:800}
+.gbrand small{display:block;font-weight:500;color:var(--mute);font-size:12.5px;line-height:1.25}.gsp{flex:1}
+.gbtn{min-height:38px;padding:0 13px;font-size:14px;border-radius:9px;background:var(--panel2)}.gbtn:hover{border-color:var(--teal)}#gtheme{font-size:16px;padding:0 12px}
+@media(max-width:600px){.gtop{padding:8px 12px}.gbrand{font-size:14px}.gbrand small{font-size:11.5px}.gbtn{min-height:34px;padding:0 10px;font-size:13px}}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.top h1{margin:0;font-size:clamp(26px,3.6vw,38px)}
+.top .sub{color:var(--mute)}
+.ttabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.ttab{all:unset;cursor:pointer;padding:12px 16px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap;min-height:20px}
+.ttab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--teal)}
+.ttab:focus-visible{outline:3px solid var(--amber)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--sans);background:var(--teal);color:light-dark(#fff,#062a26)}
+.cmd{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.cmd:first-child{border-top:0}
+.cmd code{flex:1;font:13px var(--mono);overflow-wrap:anywhere}
+.cmd small{display:block;color:var(--mute);font:12.5px var(--sans)}
+.cmd button{min-height:36px;padding:0 12px;font-size:13px}
+.tip{font-size:13px;color:var(--mute);margin:10px 0 0}
+label.f{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-bottom:10px;flex-wrap:wrap}
+label.f input{flex:1 1 160px;font:16px var(--mono);min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+button{font:600 15px var(--sans);min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#062a26)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,.node:focus-visible,.dotb:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.drop{position:relative}
+textarea{width:100%;min-height:190px;font:13px/1.5 var(--mono);background:var(--panel2);color:var(--ink);border:2px dashed var(--line);border-radius:12px;padding:12px;resize:vertical}
+.drop.over textarea{border-color:var(--teal);background:light-dark(#e6fbf8,#0d2a2c)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.note{font-size:13px;color:var(--mute)}
+.verdict{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:14px;padding:14px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.verdict p{margin:0;flex:1 1 320px;font-size:17px}
+.verdict b{color:var(--teal)}
+.verdict.warn{border-left-color:var(--amber)}.verdict.bad{border-left-color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.bar input{flex:1 1 260px;font:16px var(--sans);min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.chip{font:500 13px var(--sans);min-height:36px;padding:0 12px;border-radius:99px;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=false]{opacity:.45}
+.fig{position:relative;min-height:320px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:height .35s ease}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;right:12px;bottom:10px;font-size:12.5px;color:var(--mute);pointer-events:none}
+.tt{position:absolute;pointer-events:none;background:var(--ink);color:var(--panel);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);opacity:0;transition:opacity .12s}
+.tt.on{opacity:1}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;margin-top:14px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.flag{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.flag:first-of-type{border-top:0}
+.flag.nc{cursor:default}
+.flag:not(.nc):hover{background:var(--panel2)}
+.fd{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}
+.flag small{display:block;color:var(--mute);font-size:13px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:10px 0}
+.facts b{color:var(--ink);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.hl td{background:light-dark(#fff7e0,#2a2410)}
+td.m{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap;margin-left:6px}
+.db{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--mute)}
+.db label{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.node{cursor:pointer}.node rect.bg{transition:stroke-width .2s}
+.dim{opacity:.35}
+.fig>svg#map{touch-action:pan-y;user-select:none;-webkit-user-select:none;background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:24px 24px}
+.tnode,[data-tg]{touch-action:none}.tnode:focus-visible{outline:none}.tnode:focus-visible>rect:first-of-type{stroke:var(--amber)}
+.ttools{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}.ttools button{min-height:32px;padding:0 11px;font-size:13px;background:color-mix(in srgb,var(--panel) 92%,transparent)}
+/* path tool */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.stat b{display:block;font-size:clamp(20px,2.6vw,26px);line-height:1.15;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.journey{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
+.journey .j{font-size:13.5px;padding:4px 11px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.journey .ar{color:var(--mute)}
+.hops{margin-top:12px}
+.hop{display:grid;grid-template-columns:34px minmax(0,1.5fr) minmax(0,1fr) 96px;gap:4px 12px;align-items:center;padding:9px 6px;border-top:1px solid var(--line)}
+.hop:first-child{border-top:0}
+.hop .n{font:600 14px var(--mono);color:var(--mute);text-align:right}
+.hop .who{font:13.5px var(--mono);overflow-wrap:anywhere}
+.hop .who small{display:block;font:12.5px var(--sans);color:var(--mute)}
+.hop .tag{font:12px var(--sans);padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin:0 4px 0 0;white-space:nowrap;display:inline-block}
+.rb{height:9px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.rb i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--teal)}
+.rt{font:13px var(--mono);text-align:right;white-space:nowrap}
+.pd{display:flex;gap:4px;justify-content:flex-end;margin-top:3px}
+.pd i{width:9px;height:9px;border-radius:50%;background:var(--teal)}
+.pd i.x{background:transparent;border:1.5px solid var(--slate)}
+.hop.mark{background:light-dark(#fff7e0,#2a2410)}
+.hop.stop{background:light-dark(#fdecec,#2c1518)}
+.ann{grid-column:2/-1;font-size:13px;color:var(--amber)}
+.ann.r{color:var(--red)}.ann.b{color:var(--blue)}
+.dim2 .who,.dim2 .rt{opacity:.55}
+@media(max-width:620px){.hop{grid-template-columns:28px minmax(0,1fr) 84px}.hop .rbw{display:none}}
+.pfig{position:relative;height:190px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pfig>svg{position:absolute;inset:0;width:100%;height:100%}
+.evd{margin:6px 0 0;padding:6px 8px;background:var(--panel2);border-radius:8px;font:12px/1.5 var(--mono);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.loc{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--lc);border-radius:14px;padding:12px 18px 14px}
+.lh{font:700 13px var(--sans);color:var(--lc);margin-bottom:6px}
+.lg{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.4fr) minmax(0,1.3fr) minmax(0,.6fr);gap:10px 18px}
+.lg span{display:block;font-size:12.5px;color:var(--mute)}.lg b{font-size:15.5px;line-height:1.35}
+@media(max-width:760px){.lg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:420px){.lg{grid-template-columns:minmax(0,1fr)}}
+.zones{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
+.zones .z{border:1px solid var(--zc);border-left:4px solid var(--zc);border-radius:8px;padding:3px 10px;background:var(--panel)}
+.zones .z b{display:block;font-size:13.5px;font-weight:600}.zones .z small{font-size:12px;color:var(--mute)}
+.zones .ar,.journey .ar{color:var(--mute)}
+.journey .note,.zones .note{margin-right:4px}
+h2.sec{margin-top:26px;font-size:22px}
+pre.esc{margin:0;max-height:260px;overflow:auto;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.stg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.sg{background:var(--panel);border:1px solid var(--line);border-top:5px solid var(--sc);border-radius:12px;padding:10px 12px;position:relative}
+.sg b{display:block;font-size:14px;line-height:1.25}.sg small{color:var(--sc);font-weight:600;font-size:12.5px}
+.sg .si{float:right;font:600 12px var(--mono);color:var(--mute)}
+@media(max-width:700px){.stg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+.tl{margin-top:8px;max-height:420px;overflow:auto}
+.te{display:grid;grid-template-columns:auto 10px minmax(0,1fr);gap:4px 10px;padding:7px 0;border-top:1px solid var(--line);align-items:start}
+.te:first-child{border-top:0}.te .fd{margin-top:6px}
+.tt2{font:12px var(--mono);color:var(--mute);white-space:nowrap;min-width:9ch}
+.te b{font-size:14px;font-weight:600}.te small{display:block;font:12px var(--mono);color:var(--mute);overflow-wrap:anywhere}
+@media(max-width:520px){.te{grid-template-columns:10px minmax(0,1fr)}.tt2{grid-column:1/-1}}
+.fix{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--mute)}.fix li{margin:3px 0}.fix li::marker{color:var(--ink);font-weight:600}
+.rflow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-top:12px}
+.rn{border:1px solid var(--line);border-top:4px solid var(--rc);border-radius:10px;padding:8px 12px;background:var(--panel2);min-width:120px}
+.rn b{display:block;font-size:14px}.rn small{display:block;font-size:12.5px;color:var(--mute)}.rn code{font:13px var(--mono)}
+.rar{align-self:center;color:var(--mute);font-size:18px}
+.flow{stroke-dasharray:6 9;animation:dash 1.1s linear infinite}
+.pop{animation:pop .45s ease-out both}
+@keyframes dash{to{stroke-dashoffset:-30}}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.flow,.pop{animation:none}.pkt{display:none}.fig{transition:none}.vbox{transition:none}}
+.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:5.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute)}.stack td:empty{display:none}}
+
+/* ================= Apple-style layer ================= */
+:root{
+--bg:light-dark(#f5f5f7,#000);--panel:light-dark(#fff,#1c1c1e);--panel2:light-dark(#f2f2f5,#2c2c2e);--panel3:light-dark(#e8e8ed,#3a3a3c);
+--line:light-dark(rgba(0,0,0,.1),rgba(255,255,255,.1));--line2:light-dark(rgba(0,0,0,.06),rgba(255,255,255,.06));
+--ink:light-dark(#1d1d1f,#f5f5f7);--mute:light-dark(#6e6e73,#98989d);
+--accent:light-dark(#0071e3,#0a84ff);--teal:light-dark(#0a8a9c,#40c8e0);--amber:light-dark(#c25e00,#ff9f0a);--red:light-dark(#e0281f,#ff453a);
+--green:light-dark(#1e8e3e,#30d158);--blue:light-dark(#0071e3,#0a84ff);--slate:light-dark(#8e8e93,#8e8e93);--pink:light-dark(#d1146a,#ff375f);
+--sh1:light-dark(0 1px 2px rgba(0,0,0,.04),0 0 0 transparent);--sh2:light-dark(0 4px 16px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.4));--sh3:light-dark(0 18px 40px -12px rgba(0,0,0,.18),0 18px 40px -12px rgba(0,0,0,.7));
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",sans-serif;
+--disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Inter,Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,"Cascadia Mono",Consolas,monospace;--ease:cubic-bezier(.2,.8,.2,1)}
+body{font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;letter-spacing:-.008em}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+h1{font:700 clamp(30px,4.4vw,52px)/1.06 var(--disp);letter-spacing:-.03em}
+h2{font:600 18px/1.3 var(--disp);letter-spacing:-.015em}h3{font:600 20px/1.2 var(--disp);letter-spacing:-.02em}h2.sec{font:700 24px var(--disp);letter-spacing:-.02em}
+.lede{font-size:17px;line-height:1.5;color:var(--mute);letter-spacing:-.01em}
+.card{border-radius:18px;padding:20px 22px;box-shadow:var(--sh1);border-color:light-dark(transparent,var(--line))}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]) .card{border-color:transparent}}
+:root[data-theme=light] .card{border-color:transparent}
+/* header */
+.gtop{background:light-dark(rgba(251,251,253,.78),rgba(22,22,23,.78));backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line);padding:9px 22px;min-height:52px}
+.gbrand{font:600 15px var(--disp);letter-spacing:-.01em}.gbrand i{width:30px;height:30px;border-radius:8px;background:linear-gradient(150deg,#5ac8fa,#007aff 55%,#5856d6);color:#fff;font:700 10px var(--mono);box-shadow:0 1px 2px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.3)}
+.gbrand small{font:400 11.5px var(--sans);color:var(--mute)}
+.gbtn{min-height:32px;padding:0 12px;font:500 13px var(--sans);border-radius:8px;background:transparent;border-color:transparent;display:inline-flex;align-items:center;gap:6px}.gbtn:hover{background:var(--panel2);border-color:transparent}
+/* buttons and fields */
+button{font:500 14px var(--sans);min-height:36px;padding:0 16px;border-radius:980px;border:0;background:var(--panel2);color:var(--ink);transition:background .15s,transform .1s,box-shadow .15s}
+button:hover{background:var(--panel3)}button:active{transform:scale(.97)}
+button.pri{background:var(--accent);color:#fff;border:0}button.pri:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,.node:focus-visible,.dotb:focus-visible,.vbox:focus-visible,.ttab:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+label.f input,.bar input{font:15px var(--sans);min-height:38px;border-radius:10px;border:1px solid transparent;background:var(--panel2);transition:border-color .15s,box-shadow .15s,background .15s}
+label.f input{font-family:var(--mono);font-size:14px}
+label.f input:focus,.bar input:focus{outline:0;background:var(--panel);border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 20%,transparent)}
+.card .bar input{background:var(--panel2)}
+textarea{border:1px solid var(--line);border-radius:14px;background:var(--panel2);font:12.5px/1.55 var(--mono);transition:border-color .15s,box-shadow .15s}
+textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);background:var(--panel)}
+.drop.over textarea{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+.num{width:24px;height:24px;font:600 13px var(--sans);background:var(--accent);color:#fff}
+.sh{margin-bottom:14px}
+.cmd{border-top-color:var(--line2);padding:9px 0}.cmd code{font:12.8px var(--mono)}.cmd button{min-height:30px;padding:0 12px;font-size:12.5px}
+.tip,.note{color:var(--mute)}
+/* home */
+.vgrid{gap:16px}
+.vbox{background:var(--panel);border:1px solid light-dark(transparent,var(--line));border-top:1px solid light-dark(transparent,var(--line));border-radius:20px;padding:20px 20px 18px;gap:6px;min-height:200px;box-shadow:var(--sh1);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.vbox:hover{transform:translateY(-4px) scale(1.01);box-shadow:var(--sh3)}
+.vbox .vic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:8px;color:#fff;font:700 15px var(--disp);letter-spacing:-.02em;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:0 4px 12px -4px color-mix(in srgb,var(--c) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+.vbox .vic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vbox h3{font-size:21px}.vbox .sub{font-size:14px;line-height:1.4}
+.cap{font:500 11.5px var(--sans);padding:3px 9px;border:0;background:var(--panel2);color:var(--mute)}.cap.ok{color:var(--green);background:color-mix(in srgb,var(--green) 11%,transparent)}.cap.part{color:var(--amber);background:color-mix(in srgb,var(--amber) 12%,transparent)}
+.vbox .go{font:500 14px var(--sans);color:var(--accent);margin-top:4px}
+.how{border-radius:20px}.how b{font:600 15px var(--disp)}
+.askcol{background:var(--panel);border-top:0;border-radius:16px;box-shadow:var(--sh1);padding:16px 18px;border:1px solid light-dark(transparent,var(--line))}.askcol h3{font:600 15px var(--disp);display:flex;align-items:center;gap:8px}.askcol h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.askq{border-top-color:var(--line2)}.askq input{accent-color:var(--accent);border-radius:50%}
+/* vendor page */
+.top{gap:16px;margin-bottom:18px}.top h1{font:700 clamp(28px,3.6vw,40px)/1.1 var(--disp);letter-spacing:-.025em}
+#back{background:transparent;color:var(--accent);padding:0 10px 0 4px;font-weight:500}#back:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.ttabs{display:inline-flex;gap:2px;border:0;background:var(--panel2);padding:3px;border-radius:11px;margin-bottom:20px;max-width:100%}
+.ttab{padding:7px 16px;border:0;border-radius:8px;font:500 13.5px var(--sans);color:var(--ink);opacity:.75;min-height:0;transition:background .2s,box-shadow .2s,opacity .2s}
+.ttab:hover{opacity:1}.ttab[aria-selected=true]{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);opacity:1;border:0}
+:root[data-theme=dark] .ttab[aria-selected=true]{background:#636366}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ttab[aria-selected=true]{background:#636366}}
+.verdict{border:1px solid light-dark(transparent,var(--line));border-radius:18px;box-shadow:var(--sh2);padding:16px 20px;position:relative;overflow:hidden;border-left:1px solid light-dark(transparent,var(--line))}
+.verdict::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}.verdict.warn::before{background:var(--amber)}.verdict.bad::before{background:var(--red)}
+.verdict p{font:500 16.5px/1.45 var(--disp);letter-spacing:-.01em}.verdict b{color:var(--accent)}
+.chip{font:500 12.5px var(--sans);min-height:30px;padding:0 12px;background:var(--panel)}.chip[aria-pressed=false]{opacity:.4}
+.fig{border-radius:18px;border-color:light-dark(transparent,var(--line));box-shadow:var(--sh1)}
+.fig>svg#map{background-image:radial-gradient(light-dark(rgba(0,0,0,.08),rgba(255,255,255,.08)) 1px,transparent 1.2px)}
+.ttools button,.ttools .dotb{min-height:30px;border-radius:8px;background:light-dark(rgba(255,255,255,.85),rgba(44,44,46,.85));backdrop-filter:blur(12px);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tt{background:light-dark(rgba(29,29,31,.92),rgba(245,245,247,.92));color:light-dark(#fff,#1d1d1f);border-radius:9px;font:500 12.5px var(--sans);backdrop-filter:blur(10px)}
+.flag{border-top-color:var(--line2);border-radius:10px;padding:10px 8px;margin:0 -8px;transition:background .12s}.flag:not(.nc):hover{background:var(--panel2)}
+table{font-size:13.5px}th{font:500 12px var(--sans);color:var(--mute);border-bottom-color:var(--line)}td{border-bottom-color:var(--line2)}
+tr.hl td,.hop.mark{background:color-mix(in srgb,var(--amber) 10%,transparent)}.hop.stop{background:color-mix(in srgb,var(--red) 9%,transparent)}
+.badge{border:0;background:color-mix(in srgb,currentColor 12%,transparent);font-weight:500;padding:2px 8px}
+.stat{border-radius:16px;border-color:light-dark(transparent,var(--line));box-shadow:var(--sh1);padding:12px 16px}.stat b{font:700 clamp(22px,2.6vw,28px)/1.15 var(--disp);letter-spacing:-.02em}
+.journey .j,.hop .tag{border:0;background:color-mix(in srgb,currentColor 12%,transparent);font-weight:500}
+.hop{border-top-color:var(--line2);border-radius:10px}.rb{background:var(--panel3)}.rb i,.pd i{background:var(--accent)}
+.pfig,.loc{border-radius:18px;border-color:light-dark(transparent,var(--line));box-shadow:var(--sh1)}
+.loc{border-top:0;position:relative;overflow:hidden}.loc::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--lc)}
+.lg b{font:600 15.5px/1.35 var(--disp)}
+.zones .z{border:0;border-left:3px solid var(--zc);border-radius:10px;background:var(--panel);box-shadow:var(--sh1)}
+.sg{border-radius:14px;border:1px solid light-dark(transparent,var(--line));border-top:0;box-shadow:var(--sh1);overflow:hidden}.sg::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--sc)}
+.rn{border:0;border-top:0;border-radius:12px;background:var(--panel2);position:relative;overflow:hidden}.rn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rc)}
+.evd,pre.esc{background:var(--panel2);border:0;border-radius:10px}
+.te{border-top-color:var(--line2)}
+.pop{animation:pop .5s var(--ease) both}
+
+/* extras */
+.gbtn svg{flex:none}.gbtn.kb{color:var(--mute);background:var(--panel2);min-width:150px}.gbtn.kb kbd{margin-left:auto}
+kbd{font:500 11px var(--sans);color:var(--mute);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px}
+#gred[aria-pressed=true]{background:color-mix(in srgb,var(--amber) 16%,transparent);color:var(--amber)}
+@media(max-width:760px){.gbrand>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}.gtop{gap:4px}.gbtn{padding:0 9px}.gbtn .lab,.gbtn.kb kbd{display:none}.gbtn.kb{min-width:0}.gbrand small{display:none}}
+body.redact #vendor textarea:not(:focus),body.redact #vendor input:not([type=checkbox]):not(:focus){filter:blur(5px)}
+body.redact .gtop::after{content:"Redacted view";position:absolute;left:50%;transform:translateX(-50%);bottom:-13px;font:600 10.5px var(--sans);color:#fff;background:var(--amber);padding:2px 10px;border-radius:99px;pointer-events:none}
+.xtools{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:2}.xtools button{min-height:30px;padding:0 11px;font-size:12.5px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;background:light-dark(rgba(255,255,255,.85),rgba(44,44,46,.85));backdrop-filter:blur(12px);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.xtoast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,10px);background:light-dark(rgba(29,29,31,.92),rgba(245,245,247,.92));color:light-dark(#fff,#1d1d1f);font:500 13px var(--sans);padding:9px 16px;border-radius:12px;opacity:0;transition:all .25s var(--ease);pointer-events:none;z-index:200;box-shadow:var(--sh3)}.xtoast.on{opacity:1;transform:translate(-50%,0)}
+.xsheet,.xpal{position:fixed;inset:0;z-index:150;display:none;background:light-dark(rgba(0,0,0,.2),rgba(0,0,0,.55));backdrop-filter:blur(3px)}.xsheet.on,.xpal.on{display:block;animation:xf .15s}
+@keyframes xf{from{opacity:0}}@keyframes xp{from{opacity:0;transform:translate(-50%,8px) scale(.98)}}
+.xbox{position:absolute;left:50%;top:6vh;transform:translateX(-50%);width:min(760px,94vw);max-height:88vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh3);padding:18px 20px;animation:xp .22s var(--ease)}
+.xhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}.xclose{min-height:30px;width:30px;padding:0;border-radius:50%}
+.xopts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.xsw{display:inline-flex;align-items:center;gap:6px;font:500 12.5px var(--sans);background:var(--panel2);border-radius:99px;padding:5px 12px 5px 9px;cursor:pointer}.xsw input{accent-color:var(--accent);margin:0}
+.xbox textarea{flex:1;min-height:46vh;font:12.5px/1.6 var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:14px}
+.xfoot{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.xfoot button{display:inline-flex;align-items:center;gap:6px}
+.xpbox{position:absolute;left:50%;top:12vh;transform:translateX(-50%);width:min(640px,92vw);background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:saturate(180%) blur(30px);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh3);overflow:hidden;animation:xp .2s var(--ease)}
+.xpin{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--mute)}.xpin input{flex:1;border:0;background:transparent;font:400 18px var(--disp);color:var(--ink);outline:0;min-height:0;padding:0}
+.xpl{max-height:52vh;overflow:auto;padding:6px}.xpg{font:600 11px var(--sans);color:var(--mute);padding:8px 12px 4px}
+.xpi{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:9px;cursor:pointer;font-size:14px}.xpi svg{color:var(--mute);flex:none}.xpi .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xpi .k{font-size:12px;color:var(--mute);white-space:nowrap;max-width:40%;overflow:hidden;text-overflow:ellipsis}
+.xpi.on{background:var(--accent);color:#fff}.xpi.on svg,.xpi.on .k{color:#fff}
+.xpf{display:flex;gap:14px;padding:8px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mute)}
+.resume{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);border-radius:18px;padding:14px 18px;margin:0 0 22px;box-shadow:var(--sh2);border:1px solid light-dark(transparent,var(--line));color:var(--accent)}
+.resume div{color:var(--ink)}.resume b{display:block;font:600 15px var(--disp)}.resume span{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.xbox{top:0;left:0;transform:none;width:100%;max-height:100dvh;height:100dvh;border-radius:0}.xtools{top:auto;bottom:10px;right:10px}.hint{display:none}}
+
+/* sidebar shell */
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);align-items:start;transition:grid-template-columns .3s var(--ease)}
+body.sidecol .shell{grid-template-columns:0 minmax(0,1fr)}body.sidecol .wside{visibility:hidden;padding:0;border:0}
+.wside{position:sticky;top:52px;height:calc(100vh - 52px);height:calc(100dvh - 52px);overflow:auto;display:flex;flex-direction:column;gap:1px;padding:12px 10px 16px;background:light-dark(rgba(246,246,248,.8),rgba(28,28,30,.75));backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-right:1px solid var(--line)}
+.wside h6{margin:14px 10px 4px;font:600 11px var(--sans);color:var(--mute);letter-spacing:.02em}.wside h6:first-child{margin-top:2px}
+.wnav{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:8px;color:var(--ink);font:400 13.5px var(--sans);cursor:pointer;width:100%;text-decoration:none;white-space:nowrap}
+.wnav:hover{background:var(--line2)}.wnav.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}.wnav:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.wnav .t{flex:1;overflow:hidden;text-overflow:ellipsis}.wnav svg{flex:none;color:var(--mute)}.wnav.on svg{color:var(--accent)}
+.wnav .vi{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;color:#fff;font:700 8.5px var(--disp);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));flex:none}
+.wnav.sub{padding-left:40px;font-size:13px;color:var(--ink2)}.wnav.sub.on{color:var(--ink);font-weight:500}
+.wnav .ext{font-size:11px;color:var(--mute)}
+.wfoot{margin-top:auto;padding:16px 10px 0;font-size:11.5px;color:var(--mute);line-height:1.5}
+#gside[aria-pressed=true]{color:var(--accent)}
+@media(max-width:820px){.shell,body.sidecol .shell{display:block}.wside,body.sidecol .wside{visibility:visible;position:sticky;top:52px;z-index:45;height:auto;flex-direction:row;overflow-x:auto;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line);gap:4px}
+  .wside h6,.wfoot,.wnav.sub{display:none}.wnav{width:auto;flex:none;padding:6px 10px}#gside{display:none}}
+/* ================= Liquid Glass layer =================
+   VOICE: calm field instrument; nothing shouts, the verdict does
+   IDEA: Apple Liquid Glass: controls and cards float as frosted, light-catching panes over a soft colour field
+   PICTURE: floating capsule header, glass sidebar, glass tool tiles; task picker up front; floating tab bar on phones
+   COLOUR and TYPE: system blue accent, vendor colours as glass tints; SF / Segoe system type, no web fonts (offline)
+   LAYOUT: Home = task, then device, then run/paste/read. Tool pages = intro strip, steps with live ticks, results. Help & glossary sheet */
+:root{--ink2:light-dark(#3a3a3c,#d1d1d6);--bg:light-dark(#eef1f8,#05060a);
+--gl:light-dark(rgba(255,255,255,.56),rgba(38,38,44,.5));--gl2:light-dark(rgba(255,255,255,.74),rgba(46,46,52,.68));--gl3:light-dark(rgba(255,255,255,.42),rgba(255,255,255,.06));
+--glb:saturate(180%) blur(22px);
+--edge:inset 0 1px 0 light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16)),inset 0 0 0 1px light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08)),inset 0 -1px 0 light-dark(rgba(0,0,0,.04),rgba(0,0,0,.3));
+--lift:0 1px 1px light-dark(rgba(0,0,0,.04),rgba(0,0,0,.3)),0 12px 32px -12px light-dark(rgba(30,40,90,.2),rgba(0,0,0,.65));
+--lift2:0 2px 4px light-dark(rgba(0,0,0,.05),rgba(0,0,0,.3)),0 26px 54px -18px light-dark(rgba(30,40,90,.32),rgba(0,0,0,.8));
+--sheen:linear-gradient(160deg,light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08)) 0%,transparent 36%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{background:var(--bg)}
+.lg-amb{position:fixed;inset:-12vmax;z-index:-1;pointer-events:none;background:
+ radial-gradient(38vmax 30vmax at 12% 10%,light-dark(rgba(90,170,255,.55),rgba(10,90,255,.3)),transparent 70%),
+ radial-gradient(34vmax 28vmax at 88% 12%,light-dark(rgba(190,140,255,.45),rgba(120,60,255,.24)),transparent 70%),
+ radial-gradient(40vmax 32vmax at 80% 88%,light-dark(rgba(80,220,200,.42),rgba(0,170,160,.2)),transparent 70%),
+ radial-gradient(30vmax 26vmax at 16% 90%,light-dark(rgba(255,180,120,.4),rgba(255,120,40,.14)),transparent 70%);
+ animation:lgdrift 40s ease-in-out infinite alternate}
+@keyframes lgdrift{to{transform:translate3d(2vmax,-2vmax,0) scale(1.06)}}
+
+/* glass surfaces */
+.card,.vbox,.verdict,.stat,.loc,.sg,.askcol,.resume,.lg-start,.lg-intro,.xbox,.xpbox{background-color:var(--gl);background-image:var(--sheen);-webkit-backdrop-filter:var(--glb);backdrop-filter:var(--glb);border:0;box-shadow:var(--edge),var(--lift)}
+.card{border-radius:22px}.verdict,.loc,.resume{border-radius:22px}.stat,.sg{border-radius:18px}
+:root[data-theme=light] .card{border-color:transparent}
+#ask .askcol{background-color:var(--gl3);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--edge)}
+.fig,.pfig{background-color:light-dark(rgba(255,255,255,.82),rgba(26,26,30,.8));border:0;border-radius:22px;box-shadow:var(--edge),var(--lift)}
+.zones .z{background-color:var(--gl2);box-shadow:var(--edge)}
+.rn,.evd,pre.esc{background-color:light-dark(rgba(255,255,255,.55),rgba(0,0,0,.25))}
+.xbox{background-color:var(--gl2);border-radius:28px}.xpbox{background-color:var(--gl2);border-radius:22px;box-shadow:var(--edge),var(--lift2)}
+.xsheet,.xpal{background:light-dark(rgba(20,24,40,.18),rgba(0,0,0,.5))}
+
+/* floating capsule header */
+.gtop{top:10px;margin:10px 10px 0;border-radius:22px;border:0;padding:7px 10px 7px 12px;background-color:var(--gl2);background-image:var(--sheen);-webkit-backdrop-filter:var(--glb);backdrop-filter:var(--glb);box-shadow:var(--edge),var(--lift)}
+.gbrand i{border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 14px -6px rgba(0,122,255,.8)}
+.gbtn{background:transparent;box-shadow:none;border-radius:99px}
+.gbrand i{flex:none}
+@media(max-width:600px){#ghome{font-size:0;gap:0}.gbrand>div{max-width:34vw}}.gbtn:hover{background-color:var(--gl3);box-shadow:var(--edge)}
+.gbtn.kb{background-color:var(--gl3);box-shadow:var(--edge)}
+
+/* floating glass sidebar */
+.shell{grid-template-columns:250px minmax(0,1fr)}
+.wside{top:74px;height:calc(100vh - 86px);height:calc(100dvh - 86px);margin:12px 0 12px 10px;border:0;border-radius:24px;background-color:var(--gl);background-image:var(--sheen);box-shadow:var(--edge),var(--lift)}
+body.sidecol .wside{margin:0;box-shadow:none}
+.wnav{border-radius:12px;padding:7px 10px}.wnav:hover{background:var(--gl3)}
+.wnav.on{background:color-mix(in srgb,var(--accent) 15%,var(--gl2));box-shadow:var(--edge)}
+.wnav.sub{color:var(--ink2)}
+@media(max-width:820px){.wside,body.sidecol .wside{top:68px;margin:8px 10px 0;border-radius:18px;height:auto;padding:6px}}
+
+/* controls */
+button{background-color:var(--gl3);box-shadow:var(--edge);transition:background .2s,transform .15s,box-shadow .2s}
+button:hover{background-color:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.13))}
+button.pri{background-color:var(--accent);background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px -8px color-mix(in srgb,var(--accent) 80%,transparent)}
+button.pri:hover{background-color:color-mix(in srgb,var(--accent) 88%,#000)}
+#back{background:transparent;box-shadow:none}
+.chip{background-color:var(--gl2)}
+.ttools button,.xtools button{background-color:var(--gl2);box-shadow:var(--edge),0 2px 6px rgba(0,0,0,.1)}
+textarea,label.f input,.bar input{background-color:light-dark(rgba(255,255,255,.62),rgba(0,0,0,.28));border:1px solid light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08));box-shadow:inset 0 1px 2px light-dark(rgba(0,0,0,.05),rgba(0,0,0,.3))}
+.card .bar input{background-color:light-dark(rgba(255,255,255,.62),rgba(0,0,0,.28))}
+.num{transition:background .3s}.num.ok{background:var(--green);font-size:0}.num.ok::after{content:"✓";font:700 13px var(--sans);color:#fff}
+
+/* segmented tabs: glass capsule; a floating tab bar on phones */
+.ttabs{background-color:var(--gl2);-webkit-backdrop-filter:var(--glb);backdrop-filter:var(--glb);border-radius:99px;padding:4px;box-shadow:var(--edge),var(--lift)}
+.ttab{border-radius:99px;padding:8px 18px}
+:root .ttabs .ttab[aria-selected=true]{background:light-dark(#fff,rgba(255,255,255,.2));box-shadow:0 1px 3px rgba(0,0,0,.14),inset 0 1px 0 light-dark(#fff,rgba(255,255,255,.2))}
+@media(max-width:600px){#vendor .ttabs{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:70;width:max-content;max-width:calc(100% - 24px);margin:0;box-shadow:var(--edge),var(--lift2)}#vendor{padding-bottom:96px}.ttab{padding:10px 13px}}
+
+/* vendor tiles */
+.vbox{border-radius:26px;min-height:190px;background-image:var(--sheen),radial-gradient(120% 80% at 0% 0%,color-mix(in srgb,var(--c) 18%,transparent),transparent 62%);transition:transform .45s var(--ease),box-shadow .45s var(--ease)}
+.vbox:hover{transform:translateY(-4px);box-shadow:var(--edge),var(--lift2)}
+.vbox .vic{border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.15),0 8px 18px -8px color-mix(in srgb,var(--c) 80%,transparent)}
+.vbox .cap{background-color:var(--gl3)}.vbox .cap.hit{background:var(--accent);color:#fff}
+.vbox.askbox,.how{display:none!important}
+
+/* start card: task → device → run */
+.lg-start{border-radius:28px;padding:clamp(16px,2.4vw,26px);margin:4px 0 0}
+.lg-trail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;font:500 13px var(--sans);color:var(--mute)}
+.lg-trail>span{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 4px;border-radius:99px;background:var(--gl3);box-shadow:var(--edge);white-space:nowrap}
+.lg-trail i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font:600 11.5px var(--sans)}
+.lg-trail .ar{color:var(--mute)}
+.lg-trail button{margin-left:auto;min-height:34px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+@media(max-width:600px){.lg-trail .ar{display:none}.lg-trail button{margin-left:0}}
+.lg-q{font:650 20px/1.25 var(--disp);letter-spacing:-.015em;margin:0 0 12px}
+.lg-goals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:1100px){.lg-goals{grid-template-columns:repeat(2,minmax(0,1fr))}}#cbuild label.f select{display:block;width:100%;margin-top:6px}
+@media(max-width:760px){.lg-goals{grid-template-columns:minmax(0,1fr)}}
+.lg-goal{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px;align-items:start;padding:14px;border-radius:20px;background:var(--gl3);box-shadow:var(--edge);transition:background .25s,box-shadow .25s,transform .25s var(--ease)}
+.lg-goal svg{grid-row:span 2;width:44px;height:44px;padding:10px;border-radius:14px;background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.08));stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent);transition:background .25s,color .25s}
+.lg-goal b{font:600 16.5px/1.3 var(--disp);letter-spacing:-.01em}.lg-goal small{color:var(--mute);font-size:13.5px;line-height:1.4}
+.lg-goal:hover{transform:translateY(-2px)}
+.lg-goal[aria-checked=true]{background:color-mix(in srgb,var(--accent) 13%,var(--gl2));box-shadow:var(--edge),0 0 0 2px var(--accent),0 10px 24px -12px color-mix(in srgb,var(--accent) 70%,transparent)}
+.lg-goal[aria-checked=true] svg{background:var(--accent);color:#fff}
+.lg-goal:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.lg-pick{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:26px 4px 12px}
+.lg-pick h2{font:650 20px/1.25 var(--disp);letter-spacing:-.015em}.lg-pick span{color:var(--mute);font-size:14px}.lg-pick b{color:var(--accent);font-weight:600}
+#ask{margin-top:14px}
+
+/* tool page intro strip */
+.lg-intro{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;border-radius:20px;padding:12px 14px 12px 16px;margin:0 0 14px}
+.lg-intro p{margin:0;flex:1 1 300px;font-size:14.5px;line-height:1.45;color:var(--ink2)}.lg-intro p b{color:var(--ink);font-weight:600}
+.lg-intro>svg{color:var(--accent);flex:none}.lg-intro .row{margin:0}.lg-intro button{min-height:34px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+
+/* help & glossary sheet */
+#lghelp .xbox{width:min(820px,94vw)}
+.lg-seg{display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:var(--gl3);box-shadow:var(--edge)}
+.lg-seg button{min-height:32px;padding:0 14px;background:transparent;box-shadow:none;font-size:13.5px}
+.lg-seg button[aria-selected=true]{background:light-dark(#fff,rgba(255,255,255,.2));box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.lg-body{overflow:auto;flex:1;min-height:0;margin:0 -8px;padding:2px 8px 4px}
+.lg-gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.lg-gtools input{flex:1 1 220px;font:15px var(--sans);min-height:40px;padding:0 14px;border-radius:99px;color:var(--ink);background-color:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.3));border:1px solid light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08))}
+.lg-gtools input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 20%,transparent)}
+.lg-cats{display:flex;gap:6px;flex-wrap:wrap}.lg-cats button{min-height:32px;padding:0 12px;font-size:12.5px}
+.lg-cats button[aria-pressed=true]{background:var(--accent);color:#fff}
+.lg-term{border-radius:16px;margin:0 0 8px;background:var(--gl3);box-shadow:var(--edge)}
+.lg-term summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:46px}
+.lg-term summary::-webkit-details-marker{display:none}
+.lg-term summary b{font:600 15px var(--disp);white-space:nowrap}
+.lg-term summary small{color:var(--mute);font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-term summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s;margin:0 4px}
+.lg-term[open] summary::after{transform:rotate(-135deg)}
+.lg-term[open] summary small{white-space:normal}
+.lg-term .d{padding:0 14px 12px;font-size:14px;line-height:1.55;color:var(--ink2)}
+.lg-term .d p{margin:0 0 8px}.lg-term .d .row{margin:0}.lg-term .d button{min-height:30px;font-size:12.5px}
+.lg-term.hit{box-shadow:var(--edge),0 0 0 2px var(--accent)}
+.lg-tag{flex:none;font:500 11px var(--sans);padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--tc) 15%,transparent);color:var(--tc);white-space:nowrap}
+@media(max-width:520px){.lg-term summary small{display:none}}
+.lg-qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.lg-qc{border-radius:18px;padding:14px 16px;background:var(--gl3);box-shadow:var(--edge)}
+.lg-qc h3{font:600 16px var(--disp);margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.lg-qc h3 svg{width:28px;height:28px;padding:6px;border-radius:9px;background:var(--accent);stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lg-qc ol,.lg-qc ul{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:var(--ink2)}.lg-qc li{margin:4px 0}.lg-qc li b{color:var(--ink);font-weight:600}
+.lg-qc .row{margin-top:10px}.lg-qc button{min-height:32px;font-size:13px}
+.lg-empty{padding:24px;text-align:center;color:var(--mute)}
+</style>
+<style>
+.wrapx{max-width:1180px;margin:0 auto;padding:22px}
+h1.pt{font-size:30px;margin:8px 0 10px;letter-spacing:-.02em}
+.lede{font-size:16.5px;line-height:1.6;max-width:900px;color:var(--ink2,var(--ink))}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.ul{margin:8px 0 0;padding-left:20px;line-height:1.6}.ul li+li{margin-top:4px}
+.tipc{margin-top:12px;border-left:4px solid var(--teal);background:color-mix(in srgb,var(--panel2) 70%,transparent);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.5}
+.wnav.soon{opacity:.6}.wnav .cnt{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.code{margin-top:6px}.code pre{margin:0;padding:14px 16px;border-radius:12px;background:light-dark(#0f172a,#0b1220);color:#e2e8f0;font:12.8px/1.55 var(--mono);overflow:auto;max-height:520px}
+.cpane{position:relative;margin-top:10px}.cpane .cpy{position:absolute;right:10px;top:10px;z-index:1}
+.ln{display:inline-block;min-width:100%}.ln.key{background:rgba(250,204,21,.18);box-shadow:inset 3px 0 0 #facc15}.ln .cm{color:#94a3b8}.ln b{color:#7dd3fc;font-weight:600}
+.bp{list-style:none;padding:0;margin:4px 0 0}.bp li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line2,var(--line))}.bp li:first-child{border-top:0}.bp .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}.pill{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--panel2);margin-left:6px}
+.topo{width:100%;height:auto;display:block;margin-top:10px;font-family:var(--sans)}
+.topo .node rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}.topo .node.dead rect{fill:color-mix(in srgb,var(--red) 18%,var(--panel2));stroke:var(--red)}
+.topo .t1{font-size:14px;font-weight:650;fill:var(--ink)}.topo .t2{font-size:11.5px;fill:var(--mute)}.topo .t3{font-size:11px;fill:var(--mute);font-family:var(--mono)}
+.topo .cloud{fill:color-mix(in srgb,var(--accent) 12%,var(--panel));stroke:var(--line)}.topo .vip{fill:color-mix(in srgb,var(--teal) 14%,var(--panel));stroke:var(--teal);stroke-dasharray:4 3}
+.topo .ln0{stroke:var(--line);stroke-width:3}.topo .ln0.ibgp{stroke:var(--purple,#8b5cf6);stroke-dasharray:6 4}.topo .ln0.down{stroke:var(--red);stroke-dasharray:3 5;opacity:.6}.topo .x{fill:var(--red);font-size:22px;font-weight:700}
+.topo .flow{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:10 10;animation:fl 1s linear infinite}.topo .flow.out{stroke:#3b82f6;transform:translate(-6px,-3px)}.topo .flow.in{stroke:#22c55e;transform:translate(6px,3px)}.topo .vip{fill-opacity:1}
+@keyframes fl{to{stroke-dashoffset:-20}}@media(prefers-reduced-motion:reduce){.topo .flow{animation:none}}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:13.5px;color:var(--mute)}.lg{display:inline-block;width:26px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}.lg.out{background:#3b82f6}.lg.in{background:#22c55e}
+.quiz .q{padding:10px 0;border-top:1px solid var(--line2,var(--line))}.quiz .q:first-child{border-top:0}.quiz label{display:block;padding:5px 0;cursor:pointer}.quiz .qx{font-size:14px;color:var(--mute);margin:4px 0 0}.quiz .qr{font-weight:650;margin:6px 0 0}
+.btnl{display:inline-block;padding:9px 16px;border-radius:999px;background:var(--accent);color:#fff!important;text-decoration:none;font-weight:600}
+.card a{color:var(--accent)}
+.foot{margin:40px 0 20px;color:var(--mute);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<header class="gtop"><div class="gbrand" title="BGP Field Guide"><i>BGP</i><div>BGP Field Guide<small>CyberJay Field Notes · offline</small></div></div><span style="flex:1"></span><button id="gtheme" class="gbtn" title="Switch theme" aria-label="Switch theme"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button></header>
+<div class="shell"><nav class="wside" id="nav" aria-label="Chapters"></nav><div class="wmain"><div class="wrapx"><div id="main"></div><p class="foot">BGP Field Guide · part of CyberJay Field Notes · documentation addresses and AS numbers (RFC 5737 / RFC 5398) · works offline</p></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+/* ---------------- menu ---------------- */
+const MENU=[
+ ['Start',[['basics','BGP basics','book',1],['bestpath','Best-path order','list',1]]],
+ ['Attributes',[['weight','Weight','scale',0],['localpref','Local Preference','up',0],['aspath','AS_PATH prepend','chain',0],['med','MED','down',0],['origin','Origin','seed',0],['community','Communities','tag',0],['nexthop','Next-hop-self','arrow',0]]],
+ ['Real-world scenarios',[['dualedge','Two edge routers, active / standby','pair',1],['oneedge','One router, two ISPs','fork',0],['actact','Active / active load sharing','split',0],['carrier','eBGP to a carrier','globe',0],['mpls','MPLS L3VPN branches','grid',0],['cloud','Cloud: AWS, Azure, Google','cloud',0],['rr','Route reflectors vs full mesh','hub',0],['condef','Conditional default route','cond',0],['vpnbk','IPsec VPN backup over BGP','lock',0]]],
+ ['Securing BGP',[['secure','Protect your prefixes','shield',0]]],
+ ['Troubleshooting',[['trouble','Stuck sessions & missing routes','wrench',0]]],
+ ['Tools',[['designer','Config designer','pen',0]]]];
+const IC={book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',list:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',scale:'<path d="M12 4v16M5 20h14M6 8h12M6 8l-3 6h6zM18 8l-3 6h6z"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',chain:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',seed:'<circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>',tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',arrow:'<path d="M4 12h14M13 6l6 6-6 6"/>',pair:'<rect x="3" y="9" width="7" height="6" rx="1.5"/><rect x="14" y="9" width="7" height="6" rx="1.5"/><path d="M10 12h4M6.5 9V5M17.5 9V5"/>',fork:'<path d="M12 21v-8M12 13L5 5M12 13l7-8"/>',split:'<path d="M4 12h6l4-6h6M10 12l4 6h6"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',cloud:'<path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 18 18z"/>',hub:'<circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="19" r="2"/><path d="M6 6l4 4M18 6l-4 4M6 18l4-4M18 18l-4-4"/>',cond:'<path d="M4 6h8l4 6-4 6H4z"/><path d="M16 12h4"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>',pen:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/>'};
+const svgI=k=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+let PAGE='basics';
+function nav(){let h='';for(const[g,L]of MENU){h+=`<h6>${g}</h6>`;for(const[k,l,ic,ready]of L)h+=`<a class="wnav${PAGE===k?' on':''}${ready?'':' soon'}" href="#${k}" data-p="${k}">${svgI(ic)}<span class="t">${l}</span>${ready?'':'<span class="cnt">soon</span>'}</a>`}
+  h+=`<div class="wfoot">CyberJay Field Notes<br>Cisco IOS-XE examples · offline</div>`;$('nav').innerHTML=h}
+/* ---------------- shared bits ---------------- */
+const card=(t,b,x='')=>`<div class="card"${x}>${t?`<h2>${t}</h2>`:''}${b}</div>`;
+const tip=(t,c='teal')=>`<div class="tipc" style="border-left-color:var(--${c})">${t}</div>`;
+function codeBlock(id,tabs){return `<div class="code" id="${id}"><div class="ttabs" role="tablist">${tabs.map((t,i)=>`<button class="ttab" data-cb="${id}" data-i="${i}" aria-selected="${!i}">${esc(t[0])}</button>`).join('')}</div>${tabs.map((t,i)=>`<div class="cpane" data-cbp="${id}" data-i="${i}"${i?' hidden':''}><button class="cpy" data-copy>Copy</button><pre>${hl(t[1])}</pre>${t[2]?`<p class="note">${t[2]}</p>`:''}</div>`).join('')}</div>`}
+function hl(s){return s.split('\n').map(l=>{let k=l.startsWith('!!')?'key':'';l=l.replace(/^!!/,'');let e=esc(l);if(/^\s*!/.test(l))e=`<span class="cm">${e}</span>`;else e=e.replace(/^(\s*)(router bgp|neighbor|network|address-family|exit-address-family|route-map|set|match|ip prefix-list|ip route|interface|standby|track|bgp|ip address|description|no shutdown|timers|bfd)\b/,'$1<b>$2</b>');return `<span class="ln ${k}">${e}</span>`}).join('\n')}
+function quiz(id,Q){return card('Check yourself',`<div class="quiz" id="${id}">${Q.map((q,i)=>`<div class="q" data-a="${q.a}"><p><b>${i+1}.</b> ${q.q}</p>${q.o.map((o,j)=>`<label><input type="radio" name="${id}${i}" value="${j}"> ${o}</label>`).join('')}<p class="qr" hidden></p><p class="qx" hidden>${q.x}</p></div>`).join('')}</div>`,' style="margin-top:14px"')}
+const table=(head,rows)=>`<div class="scroll"><table class="stack"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+/* ---------------- BASICS ---------------- */
+function basics(){return `
+<p class="lede">BGP is how networks that belong to different organisations tell each other which IP prefixes they can reach. Inside your company OSPF or EIGRP finds the fastest path; between companies BGP picks a path by <b>policy</b> — what you and your providers prefer — not by speed.</p>
+<div class="grid2">
+${card('When you need BGP',`<ul class="ul"><li><b>Two or more internet providers</b> and you want failover or control over which one is used.</li><li><b>Your own public IP block</b> that must stay reachable if a provider fails.</li><li><b>MPLS / SD-WAN</b> where the provider exchanges your branch routes with BGP.</li><li><b>Cloud private links</b>: AWS Direct Connect, Azure ExpressRoute, Google Cloud Interconnect all use BGP.</li><li><b>Large internal networks</b> (data centres, EVPN fabrics, very large WANs).</li></ul>${tip('One provider and no public block of your own? A static default route is usually enough — BGP adds nothing.','amber')}`)}
+${card('The 30-second version',`<ul class="ul"><li>Runs over <b>TCP port 179</b>. No TCP session, no BGP.</li><li>Each organisation has an <b>AS number</b> (public, or private 64512–65534 / 4200000000–4294967294).</li><li>Neighbours are configured by hand (<code>neighbor x.x.x.x remote-as N</code>) — nothing is discovered automatically.</li><li>Routes carry <b>attributes</b> (AS_PATH, Local Preference, MED…). You steer traffic by changing them.</li><li>BGP only advertises what you tell it to (<code>network</code> statements or redistribution) and what your filters allow.</li></ul>`)}
+</div>
+${card('eBGP and iBGP',table(['','eBGP','iBGP'],[['Between','different AS numbers (you ↔ ISP, cloud, MPLS provider)','routers in the same AS (your two edge routers)'],['Neighbour address','usually the directly connected interface; TTL 1 by default','often loopbacks; any reachable address'],['Admin distance (Cisco)','20','200'],['Next hop','changed to the advertising router','<b>not</b> changed — use <code>next-hop-self</code> on edge routers'],['Re-advertising','routes learned from eBGP go to everyone','routes learned from one iBGP peer are <b>not</b> sent to another iBGP peer → full mesh or route reflectors'],['Loop prevention','AS_PATH: a router drops routes that already contain its own AS','the iBGP split-horizon rule above']]),' style="margin-top:14px"')}
+${card('Neighbour states — and what "stuck" means',table(['State','What is happening','Stuck here usually means'],[['<b>Idle</b>','not trying yet, or waiting after an error','neighbour shut down, no route to the peer, or it keeps failing and backs off'],['<b>Connect</b>','TCP connection being opened','—'],['<b>Active</b>','TCP failed, retrying','<b>no TCP 179</b>: wrong neighbour IP, ACL / firewall, peer not configured for you, wrong source address (use <code>update-source</code>), eBGP over more than one hop without <code>ebgp-multihop</code>'],['<b>OpenSent</b>','TCP up, OPEN sent','—'],['<b>OpenConfirm</b>','OPENs agreed, waiting for KEEPALIVE','—'],['<b>Established</b>','routes are exchanged','working. If it flaps: hold timer, MTU, or max-prefix']]),' style="margin-top:14px"')}
+<div class="grid2" style="margin-top:14px">
+${card('Messages and timers',`<ul class="ul"><li><b>OPEN</b> — AS number, router ID, hold time, capabilities (IPv4 / IPv6, 4-byte AS, route refresh).</li><li><b>UPDATE</b> — new routes with attributes, or withdrawn routes.</li><li><b>KEEPALIVE</b> — "still here". Cisco default every <b>60 s</b>, hold time <b>180 s</b>; the lower hold time of the two peers wins.</li><li><b>NOTIFICATION</b> — an error; the session is closed (e.g. bad peer AS, hold timer expired).</li></ul>${tip('180 s is a long time to notice a dead provider router when the link itself stays up. Use BFD or lower timers (e.g. <code>timers 10 30</code>) if the provider agrees.')}`)}
+${card('The attributes you will actually use',table(['Attribute','Scope','Better is','Use it to'],[['<a href="#weight" data-p="weight">Weight</a>','one Cisco router only','higher','pick an exit on a single router'],['<a href="#localpref" data-p="localpref">Local Preference</a>','your whole AS','higher (default 100)','choose your <b>outbound</b> exit'],['<a href="#aspath" data-p="aspath">AS_PATH</a>','travels the internet','shorter','influence <b>inbound</b> (prepend)'],['<a href="#origin" data-p="origin">Origin</a>','travels','IGP &lt; EGP &lt; ?','rarely changed'],['<a href="#med" data-p="med">MED</a>','to one neighbour AS','lower','tell one provider which of your links to use'],['<a href="#community" data-p="community">Community</a>','tag on a route','—','ask a provider to act (lower its preference, do not export)']]))}
+</div>
+<div class="grid2" style="margin-top:14px">
+${card('Communities in one minute',`<p>A community is a label (<code>65000:100</code>) attached to a route. It changes nothing by itself — routers act on it if their policy says so.</p><ul class="ul"><li><b>no-export</b>: do not send outside the receiving AS.</li><li><b>no-advertise</b>: do not send to any peer.</li><li><b>Provider communities</b>: most ISPs publish values such as "set my local preference to 70" or "prepend 2× towards peers" — the cleanest way to make a backup link really backup.</li><li><b>Large communities</b> (<code>4200000000:1:2</code>) for 4-byte AS numbers.</li></ul><p class="note">Cisco: add <code>neighbor x send-community</code>, otherwise communities are not sent.</p>`)}
+${card('How your prefixes are protected',`<ul class="ul"><li><b>RPKI / ROA</b>: you sign "203.0.113.0/24 may only be originated by AS 64500" at your RIR. Networks doing <b>route origin validation</b> drop anyone else announcing it.</li><li><b>IRR route objects</b>: ISPs build their customer filters from them — no object, no acceptance.</li><li><b>Prefix filters both ways</b>: send only your own prefixes (never become a transit for your ISPs) and accept only what you expect.</li><li><b>maximum-prefix</b>: shut the session if a peer suddenly sends far too many routes.</li><li><b>MD5 / TCP-AO</b> passwords and <b>TTL security</b> (GTSM) protect the session itself.</li></ul><p class="note">Full chapter: <a href="#secure" data-p="secure">Securing BGP</a>.</p>`)}
+</div>
+${card('Active / standby in one picture',`<p>The most common enterprise design: two providers, one used, one waiting.</p><ul class="ul"><li><b>Outbound</b> (your users → internet): you decide, with <b>Local Preference</b> (or Weight on a single router).</li><li><b>Inbound</b> (internet → your public block): the rest of the world decides; you can only <b>ask</b> — with AS_PATH prepend, MED (same provider only) or provider communities.</li></ul><p><a class="btnl" href="#dualedge" data-p="dualedge">See it built: two edge routers, active / standby →</a></p>`,' style="margin-top:14px"')}
+${quiz('qb',[{q:'A neighbour is stuck in <b>Active</b>. What is the most likely cause?',o:['Wrong AS number in remote-as','TCP 179 cannot be established (IP, ACL, source address)','Too many prefixes received'],a:1,x:'Active means TCP keeps failing. A wrong AS shows up later, as a NOTIFICATION after the OPEN.'},{q:'Which attribute do you change to choose your <b>outbound</b> provider for the whole site?',o:['MED','AS_PATH prepend','Local Preference'],a:2,x:'Local Preference is shared with all iBGP routers in your AS and higher wins. Prepend and MED influence how others reach you.'},{q:'Why does R2 need <code>next-hop-self</code> towards R1?',o:['iBGP does not change the next hop, so R1 would see the ISP-B address it cannot reach','It is required for eBGP','It sets the local preference'],a:0,x:'iBGP keeps the eBGP next hop. Without next-hop-self (or the ISP link in your IGP) the route is unusable.'}])}`}
+
+/* ---------------- BEST PATH ---------------- */
+function bestpath(){const S=[['Weight','higher','Cisco only, local to the router, not advertised. Default 0, or 32768 for routes this router originates.'],['Local Preference','higher','shared inside your AS. Default 100.'],['Locally originated','yes','routes from network / redistribute / aggregate on this router.'],['AS_PATH length','shorter','prepending makes a path look longer.'],['Origin','IGP < EGP < incomplete','i beats ? (redistributed).'],['MED','lower','compared only between paths from the <b>same</b> neighbour AS (unless always-compare-med).'],['eBGP over iBGP','eBGP','a route learned from a provider beats the same route learned from your other router.'],['IGP metric to next hop','lower','closest exit (hot-potato).'],['Oldest eBGP path','older','stability: avoids flapping between equal paths.'],['Router ID','lower','tie-breaker.'],['Neighbour address','lower','final tie-breaker.']];
+  return `<p class="lede">When a router has two or more paths to the same prefix it walks down this list and stops at the first step where the paths differ. Everything below that step is ignored.</p>`+card('',`<ol class="bp">${S.map(([a,b,c],i)=>`<li><span class="n">${i+1}</span><div><b>${a}</b> <span class="pill">${b} wins</span><br><small>${c}</small></div></li>`).join('')}</ol>${tip('A memory aid: <b>W</b>e <b>L</b>ove <b>O</b>ranges <b>AS</b> <b>O</b>ranges <b>M</b>ean <b>P</b>ure <b>R</b>efreshment — Weight, Local pref, Originated, AS_PATH, Origin, MED, Paths (eBGP over iBGP), Router ID.')}<p class="note">Before any of this, the next hop must be reachable and the path must not be filtered. <code>show ip bgp &lt;prefix&gt;</code> lists every path and marks the winner with <b>best</b> (and <b>&gt;</b> in the table view).</p>`)}
+
+/* ---------------- SCENARIO: two edge routers active / standby ---------------- */
+const DUAL={mode:'normal'};
+function dualTopo(){const m=DUAL.mode,aDown=m==='ispa'||m==='r1',r1Down=m==='r1',off=m==='nocfg';
+  const P={U:[250,526],S:[515,526],C:[382,425],L:[382,329],L1:[245,329],L2:[520,329],R1:[245,233],R2:[520,233],A:[200,121],B:[560,121],IA:[262,62],IB:[498,62]};
+  const pth=L=>'M'+L.map(k=>P[k].join(' ')).join(' L');
+  const out=r1Down?['U','C','L','L2','R2','B','IB']:aDown?['U','C','L','L1','R1','R2','B','IB']:['U','C','L','L1','R1','A','IA'];
+  const inn=aDown||off?['IB','B','R2','L2','L','C','S']:['IA','A','R1','L1','L','C','S'];
+  const st=(x,y,w,h,t,s,cls='')=>`<g class="node ${cls}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/><text x="${x+w/2}" y="${y+h/2-3}" text-anchor="middle" class="t1">${t}</text><text x="${x+w/2}" y="${y+h/2+14}" text-anchor="middle" class="t2">${s}</text></g>`;
+  return `<svg viewBox="0 0 760 600" class="topo" role="img" aria-label="Two edge routers active standby topology">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+  <line x1="262" y1="62" x2="200" y2="95" class="ln0"/><line x1="498" y1="62" x2="560" y2="95" class="ln0"/>
+  <line x1="200" y1="147" x2="245" y2="205" class="ln0 ${aDown?'down':''}"/><line x1="560" y1="147" x2="520" y2="205" class="ln0"/>
+  <line x1="315" y1="233" x2="450" y2="233" class="ln0 ibgp ${r1Down?'down':''}"/>
+  <line x1="245" y1="261" x2="245" y2="305" class="ln0 ${r1Down?'down':''}"/><line x1="520" y1="261" x2="520" y2="305" class="ln0"/>
+  <line x1="382" y1="353" x2="382" y2="400" class="ln0"/><line x1="340" y1="450" x2="250" y2="500" class="ln0"/><line x1="425" y1="450" x2="515" y2="500" class="ln0"/>
+  <path d="${pth(out)}" class="flow out" marker-end="url(#ah)"/>
+  <path d="${pth(inn)}" class="flow in" marker-end="url(#ah)"/>
+  <ellipse cx="380" cy="40" rx="150" ry="28" class="cloud"/><text x="380" y="37" text-anchor="middle" class="t1">Internet</text><text x="380" y="53" text-anchor="middle" class="t2">sees 203.0.113.0/24 via both providers</text>
+  ${st(120,95,160,52,'ISP-A','AS 64501 · primary')}${st(480,95,160,52,'ISP-B','AS 64502 · backup')}
+  <text x="96" y="182" class="t3">198.51.100.0/30 · eBGP</text><text x="560" y="182" class="t3">eBGP · 192.0.2.0/30</text>
+  ${aDown?'<text x="212" y="182" class="x">✕</text>':''}
+  ${st(175,205,140,56,'R1',r1Down?'down':'LP 200 from ISP-A',r1Down?'dead':'')}${st(450,205,140,56,'R2','LP 50 · prepend ×3')}
+  <text x="382" y="222" text-anchor="middle" class="t3">iBGP · 10.255.255.0/30</text>
+  <rect x="200" y="305" width="365" height="48" rx="12" class="vip"/><text x="382" y="326" text-anchor="middle" class="t1">LAN 10.0.0.0/29 · HSRP VIP 10.0.0.1</text><text x="382" y="342" text-anchor="middle" class="t2">${r1Down?'R2 is HSRP active':'R1 is HSRP active (priority 110)'}</text>
+  ${st(300,400,165,50,'Core switch','default → 10.0.0.1')}
+  ${st(160,500,180,52,'Users','VLAN 20 · 10.20.0.0/22')}${st(425,500,180,52,'Servers / DMZ','203.0.113.0/24 (public)')}
+  </svg>`}
+function dualState(){const m=DUAL.mode;return ({normal:['Normal','<b>Outbound</b> leaves through R1 → ISP-A (Local Preference 200 beats 50). <b>Inbound</b> comes through ISP-A, because the path via ISP-B looks 3 AS hops longer.'],ispa:['ISP-A link down','R1 loses its ISP-A routes. R1 now uses the route it learns from R2 over iBGP (LP 50), so traffic that reaches R1 is passed to R2 → ISP-B. The internet only sees the prepended path via ISP-B and uses it. Nothing in the LAN changes.'],r1:['R1 fails','HSRP moves the gateway 10.0.0.1 to R2 within a few seconds. R2 only has ISP-B routes left and uses them. Inbound converges once ISP-A withdraws our prefix (link down = fast; otherwise up to the hold time).'],nocfg:['Without the policy','Both routers prefer their own provider (eBGP beats iBGP) and the internet picks whichever path is shorter or closer for <i>them</i> — traffic can leave via ISP-A and come back via ISP-B. Stateful firewalls on one path drop the return traffic: "it works for some sites, not others".']})[m]}
+const R1CFG=`hostname R1
+!
+interface GigabitEthernet0/0/0
+ description ISP-A
+ ip address 198.51.100.2 255.255.255.252
+!
+interface GigabitEthernet0/0/1
+ description LAN to core switch
+ ip address 10.0.0.2 255.255.255.248
+ standby version 2
+!! standby 10 ip 10.0.0.1
+!! standby 10 priority 110
+!! standby 10 preempt
+!
+interface GigabitEthernet0/0/2
+ description iBGP link to R2
+ ip address 10.255.255.1 255.255.255.252
+!
+! the public block exists in the routing table so BGP can announce it
+ip route 203.0.113.0 255.255.255.0 Null0 254
+! internal networks behind the core switch
+ip route 10.20.0.0 255.255.252.0 10.0.0.4
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!
+!!route-map ISPA-IN permit 10
+!! set local-preference 200
+!
+route-map ISPA-OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!
+router bgp 64500
+ bgp router-id 1.1.1.1
+ bgp log-neighbor-changes
+ neighbor 198.51.100.1 remote-as 64501
+ neighbor 198.51.100.1 description ISP-A
+ neighbor 10.255.255.2 remote-as 64500
+ neighbor 10.255.255.2 description R2 iBGP
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+  neighbor 198.51.100.1 activate
+!!  neighbor 198.51.100.1 route-map ISPA-IN in
+  neighbor 198.51.100.1 route-map ISPA-OUT out
+  neighbor 10.255.255.2 activate
+!!  neighbor 10.255.255.2 next-hop-self
+ exit-address-family`;
+const R2CFG=`hostname R2
+!
+interface GigabitEthernet0/0/0
+ description ISP-B
+ ip address 192.0.2.2 255.255.255.252
+!
+interface GigabitEthernet0/0/1
+ description LAN to core switch
+ ip address 10.0.0.3 255.255.255.248
+ standby version 2
+ standby 10 ip 10.0.0.1
+ standby 10 priority 100
+ standby 10 preempt
+!
+interface GigabitEthernet0/0/2
+ description iBGP link to R1
+ ip address 10.255.255.2 255.255.255.252
+!
+ip route 203.0.113.0 255.255.255.0 Null0 254
+ip route 10.20.0.0 255.255.252.0 10.0.0.4
+!
+ip prefix-list OUR-PREFIX seq 5 permit 203.0.113.0/24
+!
+!!route-map ISPB-IN permit 10
+!! set local-preference 50
+!
+route-map ISPB-OUT permit 10
+ match ip address prefix-list OUR-PREFIX
+!! set as-path prepend 64500 64500 64500
+!
+router bgp 64500
+ bgp router-id 2.2.2.2
+ bgp log-neighbor-changes
+ neighbor 192.0.2.1 remote-as 64502
+ neighbor 192.0.2.1 description ISP-B
+ neighbor 10.255.255.1 remote-as 64500
+ neighbor 10.255.255.1 description R1 iBGP
+ !
+ address-family ipv4
+  network 203.0.113.0 mask 255.255.255.0
+  neighbor 192.0.2.1 activate
+!!  neighbor 192.0.2.1 route-map ISPB-IN in
+!!  neighbor 192.0.2.1 route-map ISPB-OUT out
+  neighbor 10.255.255.1 activate
+!!  neighbor 10.255.255.1 next-hop-self
+ exit-address-family`;
+const CORECFG=`hostname CORE
+!
+interface Vlan10
+ description Edge transit (R1 / R2)
+ ip address 10.0.0.4 255.255.255.248
+!
+! everything unknown goes to the HSRP virtual gateway
+!!ip route 0.0.0.0 0.0.0.0 10.0.0.1`;
+function dualedge(){return `
+<p class="lede"><b>The customer:</b> one site, two edge routers, two internet providers. ISP-A is the main link; ISP-B must only carry traffic if ISP-A or R1 fails. The company owns the public block 203.0.113.0/24 (servers in the DMZ), so it must stay reachable through either provider.</p>
+<div class="grid2">
+${card('Design in four lines',`<ol class="ul"><li><b>eBGP</b> from R1 to ISP-A and from R2 to ISP-B. Both announce only 203.0.113.0/24.</li><li><b>iBGP</b> between R1 and R2, so each knows what the other has.</li><li><b>Outbound</b>: Local Preference 200 on routes from ISP-A, 50 on routes from ISP-B. Every router in AS 64500 then prefers ISP-A.</li><li><b>Inbound</b>: R2 prepends our AS three times towards ISP-B, so the internet prefers the shorter path via ISP-A.</li></ol>${tip('The LAN only needs one gateway: HSRP 10.0.0.1, active on R1. If traffic arrives at R2 anyway, R2 forwards it to R1 over iBGP.')}`)}
+${card('Addressing',table(['Link','Network','Addresses'],[['R1 ↔ ISP-A','198.51.100.0/30','ISP .1 · R1 .2'],['R2 ↔ ISP-B','192.0.2.0/30','ISP .1 · R2 .2'],['R1 ↔ R2 (iBGP)','10.255.255.0/30','R1 .1 · R2 .2'],['Edge LAN','10.0.0.0/29','VIP .1 · R1 .2 · R2 .3 · core .4'],['Public block','203.0.113.0/24','servers / DMZ'],['AS numbers','—','us 64500 · ISP-A 64501 · ISP-B 64502']])+'<p class="note">Documentation addresses and AS numbers (RFC 5737 / 5398) — replace with your own.</p>')}
+</div>
+<div class="card" style="margin-top:14px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">Topology — click a situation</h2><div class="ttabs" role="tablist" style="margin:0">${[['normal','Normal'],['ispa','ISP-A link down'],['r1','R1 fails'],['nocfg','Without the policy']].map(([k,l])=>`<button class="ttab" data-dm="${k}" aria-selected="${DUAL.mode===k}">${l}</button>`).join('')}</div></div>
+<div id="dtopo">${dualTopo()}</div><div class="legend"><span><i class="lg out"></i>Outbound (users → internet)</span><span><i class="lg in"></i>Inbound (internet → 203.0.113.0/24)</span></div><div class="verdict" id="dstate" style="margin-top:12px"><p><b>${dualState()[0]}:</b> ${dualState()[1]}</p></div></div>
+${card('Configuration (Cisco IOS-XE)','<p class="note" style="margin-top:0">Highlighted lines are what makes this active / standby. Everything else is plain eBGP / iBGP.</p>'+codeBlock('dcfg',[['R1 (primary)',R1CFG],['R2 (backup)',R2CFG],['Core switch',CORECFG,'If a firewall sits between the core and the edge, its default route points to 10.0.0.1 the same way.']]),' style="margin-top:14px"')}
+${card('Why each highlighted line is there',table(['Line','Effect'],[['<code>route-map ISPA-IN … set local-preference 200</code>','every route from ISP-A gets LP 200; R1 shares it with R2 over iBGP'],['<code>route-map ISPB-IN … set local-preference 50</code>','routes from ISP-B are less preferred than the default 100 and much less than 200'],['<code>set as-path prepend 64500 64500 64500</code>','our prefix looks 4 hops long via ISP-B instead of 1 → the internet prefers ISP-A'],['<code>match ip address prefix-list OUR-PREFIX</code> (OUT maps)','only 203.0.113.0/24 is sent; we never become a transit between ISP-A and ISP-B'],['<code>next-hop-self</code>','R2 can reach the next hop of R1\'s routes (10.255.255.1) without knowing ISP-A\'s link'],['<code>standby 10 priority 110 / preempt</code>','LAN traffic goes to R1 first, and back to R1 when it recovers']]),' style="margin-top:14px"')}
+${card('Verify',codeBlock('dver',[['R2: which exit?',`R2# show ip bgp 0.0.0.0
+BGP routing table entry for 0.0.0.0/0, version 12
+Paths: (2 available, best #1, table default)
+  64501
+    10.255.255.1 from 10.255.255.1 (1.1.1.1)
+      Origin IGP, metric 0, localpref 200, valid, internal, best
+  64502
+    192.0.2.1 from 192.0.2.1 (192.0.2.1)
+      Origin IGP, metric 0, localpref 50, valid, external`,'Both providers send a default route here. R2 picks the iBGP path via R1 because localpref 200 beats 50 — step 2 of the best-path list, before "eBGP over iBGP" is even considered.'],['R1: table',`R1# show ip bgp
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  0.0.0.0          198.51.100.1             0    200      0 64501 i
+ * i 203.0.113.0/24   10.255.255.2             0    100      0 i
+ *>                   0.0.0.0                  0         32768 i`,'R1 sees our prefix twice: its own (weight 32768, wins) and R2\'s over iBGP. There is no ISP-B default here: on R2 it lost (LP 50), and iBGP only passes on best paths.'],['Sessions',`R1# show ip bgp summary
+Neighbor        V    AS MsgRcvd MsgSent  Up/Down  State/PfxRcd
+10.255.255.2    4 64500     154     160 02:31:07        1
+198.51.100.1    4 64501     162     155 02:31:15        1`,'A number in the last column = Established, that many prefixes received. "Active" or "Idle" there = no session.'],['What ISPs receive',`R2# show ip bgp neighbors 192.0.2.1 advertised-routes
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  203.0.113.0/24   0.0.0.0                  0         32768 i
+Total number of prefixes 1`,'Confirms only our prefix is sent. Attributes added by the outbound route-map (the prepend) are not shown here — check on the ISP side or with a looking glass: path 64500 64500 64500 64500.']]),' style="margin-top:14px"')}
+<div class="grid2" style="margin-top:14px">
+${card('Common mistakes',`<ul class="ul"><li><b>No next-hop-self</b> → R2 shows the route via 198.51.100.1 as inaccessible and ignores it.</li><li><b>No outbound filter</b> → you may announce ISP-A's routes to ISP-B and become a transit network.</li><li><b>Prepend is a request, not a rule.</b> ISP-B's own customers will still enter via ISP-B, because ISPs prefer customer routes. For a real backup, use ISP-B's "low local preference" community (often <code>64502:70</code> style — check their documentation) with <code>send-community</code>.</li><li><b>Asymmetric traffic through firewalls</b>: if each router has its own firewall, a session leaving one way and returning the other is dropped.</li><li><b>Slow failover</b>: if the ISP router dies but the link stays up, BGP waits up to 180 s. Add BFD or lower timers with the ISP.</li><li><b>The public block not in the routing table</b>: <code>network</code> only announces what exists — hence the Null0 route.</li></ul>`)}
+${card('Variations',`<ul class="ul"><li><b>ISP sends full tables</b> instead of a default: the same Local Preference works; add <code>maximum-prefix</code> and make sure the routers have enough memory.</li><li><b>Inside an OSPF network</b>: redistribute or originate a default from both edge routers (<code>default-information originate</code>) with a higher metric on R2, instead of HSRP.</li><li><b>Same provider on both links</b>: use <a href="#med" data-p="med">MED</a> instead of prepend.</li><li><b>Only one router</b>: use <a href="#weight" data-p="weight">Weight</a> or Local Preference on the same box — see <a href="#oneedge" data-p="oneedge">One router, two ISPs</a>.</li></ul>`)}
+</div>
+${quiz('qd',[{q:'ISP-A sends a default route with LP 200 (set by R1). ISP-B sends one with LP 50. Which path does R2 use?',o:['Its own eBGP path to ISP-B, because eBGP beats iBGP','The iBGP path via R1, because higher Local Preference is checked first','Both, load-shared'],a:1,x:'Local Preference is step 2; "eBGP over iBGP" is step 7 and never reached.'},{q:'Which part of the config makes the <b>internet</b> prefer ISP-A for traffic to 203.0.113.0/24?',o:['set local-preference 200 on R1','set as-path prepend on R2 towards ISP-B','standby priority 110'],a:1,x:'Local Preference never leaves your AS. Only what you send out (AS_PATH, MED, communities) can influence others.'},{q:'The ISP-A router crashes but R1\'s link to it stays up. How long until R1 notices without extra settings?',o:['Immediately','Up to the hold time, 180 s by default','Never'],a:1,x:'Link down is detected at once; a silent peer only after the hold time. BFD fixes this.'}])}`}
+
+/* ---------------- placeholder pages ---------------- */
+const PLAN={weight:'Single router with two uplinks; how Weight beats everything on that router only; config and show ip bgp before / after.',localpref:'Campus with two exits; Local Preference set inbound; shared with all iBGP routers; outbound traffic moves.',aspath:'Prepending towards a backup provider; why it is a request, not a guarantee; looking-glass check.',med:'Two links to the same provider; using MED to tell it which link to use.',origin:'i vs ? — why redistributed routes lose; when it matters.',community:'Standard, well-known and provider communities; tagging, matching and send-community.',nexthop:'Why iBGP keeps the next hop; next-hop-self vs advertising the link in the IGP.',oneedge:'One edge router with ISP-A and ISP-B; Weight / Local Preference for outbound, prepend for inbound.',actact:'Both providers used: splitting outbound by prefix and inbound by announcing more-specific halves.',carrier:'Single provider eBGP: when a static default is enough and when BGP helps.',mpls:'Branches peering eBGP with the MPLS provider; AS override / allowas-in; hub and spoke.',cloud:'AWS Direct Connect, Azure ExpressRoute and Google Cloud Interconnect: private ASN, what to advertise, primary / backup links, BFD.',rr:'Medium campus / DC: why iBGP needs a full mesh and how route reflectors fix it.',condef:'Advertise a default only while a monitored route exists (advertise-map / exist-map).',vpnbk:'IPsec VPN as backup to MPLS with BGP over the tunnels and Local Preference.',secure:'RPKI ROAs and route origin validation, IRR objects, prefix filters, max-prefix, MD5 / TCP-AO, GTSM, bogons.',trouble:'Idle / Active, NOTIFICATION codes, "received but not best", next hop inaccessible, missing network statement.',designer:'Enter your peers, AS numbers and prefixes; get the Cisco config with filters and policy.'};
+function soon(k){const it=MENU.flatMap(g=>g[1]).find(x=>x[0]===k);return `<p class="lede">${esc(it?it[1]:'')} — coming in a next step.</p>`+card('What this chapter will show',`<p>${PLAN[k]||''}</p><p class="note">Each chapter has its own topology, Cisco IOS-XE configuration, verification output, common mistakes and a short check.</p>`)}
+/* ---------------- render ---------------- */
+const PAGES={basics,bestpath,dualedge};
+function render(){const it=MENU.flatMap(g=>g[1]).find(x=>x[0]===PAGE)||MENU[0][1][0];$('main').innerHTML=`<h1 class="pt">${esc(it[1])}</h1>`+(PAGES[PAGE]?PAGES[PAGE]():soon(PAGE));nav()}
+function go(k){PAGE=k;history.replaceState(null,'','#'+k);render();window.scrollTo({top:0})}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){e.preventDefault();go(p.dataset.p);return}
+  const t=e.target.closest('[data-cb]');if(t){const id=t.dataset.cb;document.querySelectorAll(`[data-cb="${id}"]`).forEach(b=>b.setAttribute('aria-selected',String(b===t)));document.querySelectorAll(`[data-cbp="${id}"]`).forEach(p=>p.hidden=p.dataset.i!==t.dataset.i);return}
+  const c=e.target.closest('[data-copy]');if(c){const pre=c.parentElement.querySelector('pre');navigator.clipboard&&navigator.clipboard.writeText(pre.textContent).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy',1200)});return}
+  const d=e.target.closest('[data-dm]');if(d){DUAL.mode=d.dataset.dm;$('dtopo').innerHTML=dualTopo();const s=dualState();$('dstate').innerHTML=`<p><b>${s[0]}:</b> ${s[1]}</p>`;document.querySelectorAll('[data-dm]').forEach(b=>b.setAttribute('aria-selected',String(b===d)));return}
+  if(e.target.id==='gtheme'||e.target.closest('#gtheme')){const r=document.documentElement,cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark';try{localStorage.setItem('bgp-theme',r.dataset.theme)}catch(x){}}});
+document.addEventListener('change',e=>{const r=e.target;if(r.type!=='radio')return;const q=r.closest('.q'),ok=+r.value===+q.dataset.a,res=q.querySelector('.qr');res.hidden=false;res.textContent=ok?'Correct.':'Not quite.';res.style.color=`var(--${ok?'green':'red'})`;q.querySelector('.qx').hidden=false});
+try{const t=localStorage.getItem('bgp-theme');if(t)document.documentElement.dataset.theme=t}catch(x){}
+PAGE=(location.hash||'#basics').slice(1);if(!MENU.flatMap(g=>g[1]).some(x=>x[0]===PAGE))PAGE='basics';render();
+
+</script>
+</body>
+</html>
