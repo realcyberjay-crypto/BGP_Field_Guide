@@ -2304,6 +2304,564 @@ ${card('Generated configuration',`<div class="cpane"><button class="cpy" data-co
 document.addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('des-')){desRead();clearTimeout(window.__dt);window.__dt=setTimeout(desRender,180)}});
 document.addEventListener('change',e=>{if(e.target.id&&e.target.id.startsWith('des-')){desRead();desRender()}});
 
+/* ======================= ADVANCED + OTHER VENDORS: menu ======================= */
+Object.assign(IC,{clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',layers:'<path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',box:'<rect x="4" y="5" width="16" height="6" rx="2"/><rect x="4" y="13" width="16" height="6" rx="2"/>',spine:'<path d="M6 5v14M18 5v14M6 7l12 10M18 7L6 17"/>',fw:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M4 15h16M10 5v5M14 10v5M10 15v4"/>'});
+MENU.splice(3,0,['Advanced',[['conv','Convergence & timers','clock',1],['confed','Confederations','layers',1],['addpath','Add-path','plus',1],['vrf','BGP with VRFs','box',1],['dcbgp','Data-centre leaf-spine','spine',1]]],
+ ['Other vendors',[['fgt','FortiGate','fw',1],['pan','Palo Alto','fw',1],['ckp','Check Point','fw',1]]]);
+
+/* ======================= CONVERGENCE & TIMERS ======================= */
+SPECS.cv={id:'cv',title:'How fast does BGP notice? — click a situation, then a device',W:900,H:620,defSel:'edge',flowNames:{out:'Users → internet'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  ispa:{kind:'isp',x:90,y:130,w:240,h:80,t:'ISP-A PE',tag:'AS 64501',l:['behind a carrier switch','192.0.2.1']},
+  ispb:{kind:'isp',x:580,y:130,w:230,h:72,t:'ISP-B',tag:'AS 64502',l:['backup']},
+  sw:{kind:'host',x:90,y:270,w:240,h:58,t:'Carrier switch',l:['L2 hand-off']},
+  edge:{kind:'router',x:330,y:390,w:240,h:86,t:'EDGE',tag:'AS 64500',l:['LP 200 on ISP-A']},
+  lan:{kind:'host',x:330,y:530,w:240,h:58,t:'Users'}},
+ links:[['inet','ispa'],['inet','ispb'],['ispa','sw',{kind:'ebgp',label:'eBGP',o:'v',dx:-60}],['sw','edge',{kind:'ebgp',label:'link stays up',dx:-40}],['ispb','edge',{kind:'ebgp',label:'eBGP',dx:60}],['edge','lan',{kind:'lan'}]],
+ modes:{
+  def:{label:'1 · Default timers',flows:[{c:'out',path:['lan','edge','sw','ispa']}],down:{nodes:['ispa']},badge:{edge:'waits up to 180 s',sw:'port still up'},note:[
+   ['What happens',['ISP-A’s router dies. The carrier switch keeps EDGE’s port up, so nothing tells EDGE the path is gone.','EDGE keeps forwarding to <code>192.0.2.1</code> and waits for keepalives: default <b>keepalive 60 s, hold 180 s</b>.','Up to 3 minutes of black hole before the session drops and ISP-B takes over.']],
+   ['Why',['BGP only learns about failure from the TCP session (keepalives / hold timer) or from the interface going down.','An L2 hand-off hides the failure from the interface.']],
+   ['Expert notes',['Hold time is negotiated: the lower of both sides wins. Keepalive = hold / 3 in practice.','Minimum hold time on IOS is 3 s, but sub-10 s timers cost CPU and can flap under load — BFD is the better tool.']]]},
+  bfd:{label:'2 · BFD',flows:[{c:'out',path:['lan','edge','ispb','inet']}],down:{nodes:['ispa']},badge:{edge:'BFD down in ~900 ms'},note:[
+   ['What changes',['BFD sends tiny hello packets every 300 ms (in hardware on many platforms). 3 missed = neighbour down.','BFD tells BGP immediately → session torn down → LP 200 routes removed → ISP-B used. Total ≈ 1 s.']],
+   ['Config',['Interface: <code>bfd interval 300 min_rx 300 multiplier 3</code>.','BGP: <code>neighbor 192.0.2.1 fall-over bfd</code>.','The ISP must enable BFD too — ask for it in the circuit order.']],
+   ['Check it',['<code>show bfd neighbors [details]</code> → state Up, intervals negotiated.','Log on failure: <code>%BGP-5-ADJCHANGE … Down BFD adjacency down</code>.']],
+   ['Expert notes',['Too aggressive (50 ms) on a busy router or lossy link causes false failures. 300 ms × 3 is a safe enterprise default.']]]},
+  ffo:{label:'3 · Link goes down',flows:[{c:'out',path:['lan','edge','ispb','inet']}],down:{links:[['sw','edge']]},badge:{edge:'fast-external-fallover'},note:[
+   ['What happens',['EDGE’s own port goes down (cable cut, direct fibre).','<b>fast-external-fallover</b> (on by default for directly connected eBGP) resets the session immediately — no waiting for timers.']],
+   ['Expert notes',['Works only when the interface really goes down — which is why L2 hand-offs need BFD.','iBGP sessions over loopbacks rely on the IGP instead; IGP convergence + next-hop tracking decide the speed.']]]},
+  gr:{label:'4 · ISP restarts control plane',flows:[{c:'out',path:['lan','edge','sw','ispa','inet']}],badge:{edge:'GR helper: keeps routes',ispa:'control plane restarting'},note:[
+   ['What happens',['ISP-A reloads its BGP process (or does a supervisor switch-over) while its forwarding hardware keeps working.','With <b>graceful restart</b> negotiated, EDGE keeps ISP-A’s routes (marked stale) and keeps forwarding while the session re-establishes.','No traffic loss, no failover to ISP-B.']],
+   ['Config',['<code>bgp graceful-restart</code> under <code>router bgp</code> (both sides must advertise the capability).']],
+   ['Expert notes',['GR and BFD pull in opposite directions: BFD says "drop fast", GR says "keep forwarding". Platforms that support both use BFD C-bit / control-plane independence — check your release.','Route-flap <b>dampening</b> (<code>bgp dampening</code>) suppresses unstable prefixes; rarely used in enterprises today — it can delay recovery after a flap.']]]}},
+ info:mkInfo({edge:{def:mini('EDGE# show ip bgp neighbors 192.0.2.1 | include hold|keepalive\n  Last read 00:02:41, last write 00:00:12, hold time is 180, keepalive interval is 60 seconds')+nt('"Last read 2:41" — nothing heard for 161 s, still Established.'),bfd:mini('EDGE# show bfd neighbors\nIPv4 Sessions\nNeighAddr      LD/RD     RH/RS     State     Int\n192.0.2.1      1/0       Down      Down      Gi0/0/0'),ffo:mini('%LINK-3-UPDOWN: Interface GigabitEthernet0/0/0, changed state to down\n%BGP-5-ADJCHANGE: neighbor 192.0.2.1 Down Interface flap'),gr:mini('EDGE# show ip bgp neighbors 192.0.2.1 | include Graceful\n    Graceful Restart Capability: advertised and received\n  Remote Restart timer is 120 seconds\n  Address families advertised by peer: IPv4 Unicast (was preserved)')}})};
+function pgConv(){return chap({spec:'cv',
+ lede:`How fast BGP fails over depends on <b>how it learns about the failure</b>. Interface down is instant; a silent failure behind a switch waits for the hold timer (3 minutes by default) unless you add <b>BFD</b>. Graceful restart handles the opposite case: keep forwarding while a neighbour’s control plane restarts.`,
+ intro:[['Failure detection options',table(['Mechanism','Typical time','Notes'],[['Interface down + fast-external-fallover','&lt; 1 s','only when your port really goes down'],['BGP hold timer (default)','up to 180 s','keepalive 60 / hold 180'],['Tuned timers 10 / 30','up to 30 s','CPU cost, both sides negotiate'],['BFD 300 ms × 3','≈ 1 s','needs the peer to support it'],['Graceful restart','no failover at all','neighbour restarting, forwarding still OK']])],
+  ['Default values (IOS-XE)',table(['',''],[['Keepalive / hold','60 s / 180 s'],['Connect retry','120 s'],['Advertisement interval','eBGP 30 s, iBGP 0 s (older releases 5 s)'],['Next-hop tracking delay','5 s'],['Graceful restart timers','restart 120 s, stalepath 360 s']])]],
+ cfg:[['EDGE',`interface GigabitEthernet0/0/0
+ description ISP-A (L2 hand-off)
+!! bfd interval 300 min_rx 300 multiplier 3
+!
+router bgp 64500
+!! bgp graceful-restart
+ neighbor 192.0.2.1 remote-as 64501
+!! neighbor 192.0.2.1 fall-over bfd
+ neighbor 192.0.2.1 timers 10 30
+ ! timers only as a fallback if the ISP has no BFD
+!
+! fast-external-fallover is on by default;
+! do not disable it on edge routers
+! no bgp fast-external-fallover   <- avoid`]],
+ ver:[['BFD',`EDGE# show bfd neighbors details
+NeighAddr     LD/RD   RH/RS   State   Int
+192.0.2.1     1/9     Up      Up      Gi0/0/0
+ Session state is UP and using echo function with 300 ms interval.
+ MinTxInt: 300000, MinRxInt: 300000, Multiplier: 3`],['Timers',`EDGE# show ip bgp neighbors 192.0.2.1 | include hold time
+  hold time is 30, keepalive interval is 10 seconds`]],
+ mist:['<b>No BFD on an L2 hand-off</b> — three-minute outages that look like "the ISP was slow".','<b>BFD too aggressive</b> on a busy CPU — false failures, session flaps.','<b>Timers on one side only</b> — the lower hold time wins, but keepalives still follow each side’s config.','<b>Disabling fast-external-fallover</b> "to stop flaps" — slows real failover.'],
+ use:[['Detect silent ISP failure','BFD 300 ms × 3'],['ISP has no BFD','<code>timers 10 30</code>'],['Survive peer RP switch-over','<code>bgp graceful-restart</code>'],['Check negotiated timers','<code>show ip bgp neighbors | i hold</code>']],
+ quiz:[{q:'The ISP’s router dies behind a carrier switch. Without BFD, how long can EDGE keep sending traffic to it?',o:['Under 1 second','Up to the hold time (180 s by default)','Forever'],a:1,x:'The interface stays up; only the hold timer notices.'},{q:'What does graceful restart do?',o:['Fails over faster','Keeps forwarding with stale routes while the neighbour’s control plane restarts','Restarts BGP automatically'],a:1,x:'It avoids failover when only the control plane restarts.'}]})}
+
+/* ======================= CONFEDERATIONS ======================= */
+SPECS.cf={id:'cf',title:'One AS outside, sub-ASes inside — click a situation, then a router',W:960,H:620,defSel:'b1',flowNames:{adv:'ISP-A default spreading through AS 64500'},
+ nodes:{isp:{kind:'isp',x:360,y:16,w:240,h:64,t:'ISP-A',tag:'AS 64501',l:['sees only AS 64500']},
+  a1:{kind:'router',x:80,y:150,w:230,h:76,t:'EU-EDGE',tag:'sub-AS 65001',l:['eBGP to ISP-A']},
+  a2:{kind:'router',x:80,y:330,w:230,h:76,t:'EU-CORE',tag:'sub-AS 65001'},
+  b1:{kind:'router',x:650,y:150,w:230,h:76,t:'US-CORE',tag:'sub-AS 65002'},
+  b2:{kind:'router',x:650,y:330,w:230,h:76,t:'US-DC',tag:'sub-AS 65002'},
+  lan:{kind:'host',x:360,y:500,w:240,h:62,t:'Confederation AS 64500',l:['identifier seen by the world']}},
+ links:[['isp','a1',{kind:'ebgp',label:'eBGP'}],['a1','a2',{kind:'ibgp',label:'iBGP',o:'v',dx:-40}],['a1','b1',{kind:'ebgp',label:'confed eBGP',sub:'65001 ↔ 65002'}],['b1','b2',{kind:'ibgp',label:'iBGP',o:'v',dx:40}]],
+ modes:{
+  route:{label:'1 · Route crosses sub-ASes',flows:[{c:'adv',path:['isp','a1','a2']},{c:'adv',path:['isp','a1','b1','b2']}],badge:{b1:'path (65001) 64501',b2:'path (65001) 64501'},note:[
+   ['What happens',['ISP-A sends a default to EU-EDGE (sub-AS 65001).','Inside 65001 it travels as normal iBGP (full mesh or RR inside the sub-AS).','Between 65001 and 65002 it travels over a <b>confederation eBGP</b> session: the sub-AS is added in parentheses → <code>(65001) 64501</code>.']],
+   ['Why confederations',['They break iBGP’s full-mesh requirement: full mesh only inside each sub-AS.','Each sub-AS can be run by a different team or region with its own policy.','Merging companies: keep both old ASes as sub-ASes of one public AS.']],
+   ['What is kept across sub-ASes',['Local Preference, MED and NEXT_HOP are <b>preserved</b> across confed eBGP (unlike real eBGP) — the whole confederation still behaves like one AS for path selection.']]]},
+  ext:{label:'2 · What the world sees',flows:[{c:'adv',path:['a1','isp']}],badge:{isp:'path: 64500',a1:'strips (65001 65002)'},note:[
+   ['What happens',['When EU-EDGE advertises to ISP-A, the confederation segments in parentheses are removed and the confederation identifier 64500 is used.','ISP-A sees AS_PATH <code>64500</code> — it never knows about 65001 or 65002.']],
+   ['Expert notes',['Confederation segments do not count towards AS_PATH length in best-path selection.','Sub-AS numbers should be private (64512–65534) — they never leave the confederation.']]]},
+  loop:{label:'3 · Loop prevention',flows:[{c:'adv',path:['isp','a1','b1']}],badge:{b1:'won’t send back to 65001'},note:[
+   ['What happens',['US-CORE received the route with <code>(65001)</code> in its path.','If it were sent back towards 65001, EU routers would see their own sub-AS and drop it — the normal eBGP loop check works inside the confederation.']],
+   ['Expert notes',['Confederations vs route reflectors: RRs are simpler and far more common in enterprises; confederations appear in large SPs and after mergers. They can be combined (RRs inside each sub-AS).']]]}},
+ info:mkInfo({b1:mini('US-CORE# show ip bgp\n     Network          Next Hop        Metric LocPrf Weight Path\n *>  0.0.0.0          192.0.2.1            0    100      0 (65001) 64501 i'),b2:mini('US-DC# show ip bgp\n *>i 0.0.0.0          192.0.2.1            0    100      0 (65001) 64501 i'),isp:mini('ISP-A# show ip bgp 203.0.113.0\n  64500\n    192.0.2.2 from 192.0.2.2'),a1:mini('router bgp 65001\n bgp confederation identifier 64500\n bgp confederation peers 65002')})};
+function pgConfed(){return chap({spec:'cf',
+ lede:`A <b>confederation</b> splits one AS into several private <b>sub-ASes</b>. Inside a sub-AS you run normal iBGP; between sub-ASes you run a special eBGP that keeps Local Preference, MED and next hop. To the outside world it is still one AS. It is the second answer (after route reflectors) to the iBGP full-mesh problem.`,
+ intro:[['When you meet it',`<ul class="ul"><li>Large service providers and global enterprises split by region.</li><li>Company mergers: two existing ASes become sub-ASes under one public AS.</li><li>Teams that need separate policy domains but one external identity.</li></ul>`],
+  ['Key rules',table(['',''],[['router bgp','the <b>sub-AS</b> number'],['Identifier','<code>bgp confederation identifier 64500</code> — the public AS'],['Peers','<code>bgp confederation peers</code> — the other sub-ASes'],['Path display','sub-ASes in parentheses: <code>(65001 65002)</code>'],['Kept across sub-ASes','LP, MED, NEXT_HOP'],['Path length','confed segments not counted']])]],
+ cfg:[['EU-EDGE (65001)',`router bgp 65001
+!! bgp confederation identifier 64500
+!! bgp confederation peers 65002
+ bgp router-id 10.255.1.1
+ neighbor 192.0.2.1 remote-as 64501
+ neighbor 192.0.2.1 description ISP-A
+ neighbor 10.255.1.2 remote-as 65001
+ neighbor 10.255.1.2 update-source Loopback0
+ neighbor 10.255.2.1 remote-as 65002
+ neighbor 10.255.2.1 update-source Loopback0
+ neighbor 10.255.2.1 ebgp-multihop 2
+ !
+ address-family ipv4
+  neighbor 192.0.2.1 activate
+  neighbor 10.255.1.2 activate
+  neighbor 10.255.1.2 next-hop-self
+  neighbor 10.255.2.1 activate
+  neighbor 10.255.2.1 next-hop-self`,'ISP-A is configured with <code>remote-as 64500</code> — it never sees 65001.'],['US-CORE (65002)',`router bgp 65002
+!! bgp confederation identifier 64500
+!! bgp confederation peers 65001
+ bgp router-id 10.255.2.1
+ neighbor 10.255.1.1 remote-as 65001
+ neighbor 10.255.1.1 update-source Loopback0
+ neighbor 10.255.1.1 ebgp-multihop 2
+ neighbor 10.255.2.2 remote-as 65002
+ neighbor 10.255.2.2 update-source Loopback0
+ !
+ address-family ipv4
+  neighbor 10.255.1.1 activate
+  neighbor 10.255.2.2 activate`]],
+ ver:[['Paths',`US-CORE# show ip bgp 0.0.0.0
+  (65001) 64501
+    192.0.2.1 (metric 20) from 10.255.1.1 (10.255.1.1)
+      Origin IGP, metric 0, localpref 100, valid, confed-external, best`,'"confed-external" = learned from another sub-AS.']],
+ mist:['<b>Forgetting <code>confederation peers</code></b> on one router — the session is treated as real eBGP (LP reset, path shows 65001 without parentheses).','<b>Public ASNs as sub-ASes</b> — use private numbers.','<b>Loopback peering between sub-ASes without ebgp-multihop</b> — session stays Active.'],
+ use:[['Few dozen routers','route reflectors are simpler'],['Mergers / regional teams','confederation'],['Both','RRs inside each sub-AS']],
+ quiz:[{q:'What does ISP-A see as AS_PATH for your prefix?',o:['(65001) 64500','64500','65001 64500'],a:1,x:'Sub-AS segments are removed at the confederation edge.'},{q:'Is Local Preference kept between sub-ASes?',o:['Yes','No'],a:0,x:'LP, MED and NEXT_HOP are preserved across confederation eBGP.'}]})}
+
+/* ======================= ADD-PATH ======================= */
+SPECS.ap={id:'ap',title:'Route reflector hides the backup path — click a situation',W:960,H:620,defSel:'c1',flowNames:{adv:'Routes reflected to CLIENT',out:'Traffic from CLIENT'},
+ nodes:{ispa:{kind:'isp',x:80,y:16,w:230,h:64,t:'ISP-A',tag:'AS 64501'},ispb:{kind:'isp',x:650,y:16,w:230,h:64,t:'ISP-B',tag:'AS 64502'},
+  e1:{kind:'router',x:80,y:150,w:230,h:76,t:'EDGE-1',tag:'LP 200'},e2:{kind:'router',x:650,y:150,w:230,h:76,t:'EDGE-2',tag:'LP 100'},
+  rr:{kind:'core',x:365,y:300,w:230,h:76,t:'RR',tag:'route reflector'},
+  c1:{kind:'router',x:365,y:470,w:230,h:86,t:'CLIENT',tag:'RR client',l:['campus / DC router']}},
+ links:[['ispa','e1',{kind:'ebgp'}],['ispb','e2',{kind:'ebgp'}],['e1','rr',{kind:'ibgp',label:'iBGP'}],['e2','rr',{kind:'ibgp',label:'iBGP'}],['rr','c1',{kind:'ibgp',label:'iBGP'}],['e1','c1',{kind:'lan'}],['e2','c1',{kind:'lan'}]],
+ modes:{
+  best:{label:'1 · Best path only',flows:[{c:'adv',path:['e1','rr','c1']},{c:'out',path:['c1','e1','ispa']}],badge:{rr:'sends only best (EDGE-1)',c1:'knows 1 path'},note:[
+   ['What happens',['RR has two paths to the default: via EDGE-1 (LP 200) and via EDGE-2 (LP 100).','BGP normally advertises <b>only the best path</b>. CLIENT learns just EDGE-1’s path.']],
+   ['Why it matters',['CLIENT has no backup in its table. If EDGE-1 fails, CLIENT must wait for the RR to notice, recompute and send EDGE-2’s path.','The RR’s best path may not be the best for CLIENT (different IGP distances).']]]},
+  fail1:{label:'2 · EDGE-1 fails (no add-path)',flows:[{c:'adv',path:['e2','rr','c1']},{c:'out',path:['c1','e2','ispb']}],down:{nodes:['e1']},badge:{c1:'waits for withdraw + new update'},note:[
+   ['What happens',['CLIENT’s only path disappears (next hop gone or withdraw from RR).','RR picks EDGE-2’s path and sends it — an extra round of BGP processing before CLIENT can forward again.','Seconds of loss on a big table; longer with timers.']]]},
+  add:{label:'3 · Add-path enabled',flows:[{c:'adv',path:['e1','rr','c1']},{c:'adv',path:['e2','rr','c1']},{c:'out',path:['c1','e1','ispa']}],badge:{rr:'sends best + backup',c1:'2 paths · backup pre-installed'},note:[
+   ['What changes',['RR and CLIENT negotiate the <b>ADD-PATH</b> capability (RFC 7911). The RR sends both paths, each with a path ID.','CLIENT keeps both; with <code>bgp additional-paths install</code> the backup is pre-programmed in the forwarding table (BGP PIC).','If EDGE-1 fails, CLIENT switches locally — no waiting for the RR.']],
+   ['Expert notes',['Needs support on both ends; negotiated per address family.','More memory: one extra path per prefix. On a full table, budget for it.','Also used to enable ECMP across exits behind a reflector.']]]}},
+ info:mkInfo({c1:{best:bgpT('CLIENT',[['*>i','0.0.0.0','10.255.0.1',0,200,0,'64501 i']]),fail1:bgpT('CLIENT',[['*>i','0.0.0.0','10.255.0.2',0,100,0,'64502 i']]),add:bgpT('CLIENT',[['*>i','0.0.0.0','10.255.0.1',0,200,0,'64501 i'],['* i','','10.255.0.2',0,100,0,'64502 i']])+nt('With PIC, the second path shows as "backup/repair" in <code>show ip bgp 0.0.0.0</code>.')}})};
+function pgAddpath(){return chap({spec:'ap',
+ lede:`BGP normally sends each neighbour only its <b>best</b> path. Behind a route reflector that means clients never see the backup exit. <b>ADD-PATH</b> lets a router send several paths per prefix, so clients can fail over locally and even load-share.`,
+ intro:[['Use it when',`<ul class="ul"><li>Route reflectors hide alternative exits from clients.</li><li>You need sub-second failover with BGP PIC (Prefix Independent Convergence).</li><li>You want ECMP across edges behind a reflector.</li></ul>`],
+  ['Pieces',table(['Command','Meaning'],[['<code>bgp additional-paths select all</code> / <code>best 2</code>','which extra paths to compute'],['<code>neighbor X additional-paths send</code> / <code>receive</code>','capability negotiation'],['<code>neighbor X advertise additional-paths all</code>','actually advertise them'],['<code>bgp additional-paths install</code>','pre-install a backup path (PIC)']])]],
+ cfg:[['RR',`router bgp 64500
+ address-family ipv4
+!!  bgp additional-paths select all
+!!  bgp additional-paths send
+  neighbor 10.255.0.21 activate
+  neighbor 10.255.0.21 route-reflector-client
+!!  neighbor 10.255.0.21 advertise additional-paths all`],['CLIENT',`router bgp 64500
+ address-family ipv4
+!!  bgp additional-paths receive
+!!  bgp additional-paths install
+  neighbor 10.255.0.11 activate`]],
+ ver:[['Capability',`CLIENT# show ip bgp neighbors 10.255.0.11 | include Additional
+    Additional Paths receive capability: advertised and received`],['Paths',`CLIENT# show ip bgp 0.0.0.0
+Paths: (2 available, best #1, table default)
+  Path 1: ... 10.255.0.1 ... localpref 200, valid, internal, best
+  Path 2: ... 10.255.0.2 ... localpref 100, valid, internal, backup/repair`]],
+ mist:['<b>Capability on one side only</b> — nothing extra is sent.','<b>select without advertise</b> — paths computed but not sent.','<b>Memory surprise</b> on full tables.'],
+ use:[['RR hides backup exit','add-path send / receive'],['Fast local failover','add-path + <code>additional-paths install</code> (PIC)'],['Check','<code>show ip bgp neighbors | i Additional</code>']],
+ quiz:[{q:'Without add-path, how many paths per prefix does an RR send a client?',o:['All','Only its best path'],a:1,x:'Standard BGP advertises only the best path.'}]})}
+
+/* ======================= BGP WITH VRFs ======================= */
+SPECS.vr={id:'vr',title:'Segmentation on one router — click a situation, then a VRF',W:960,H:640,defSel:'core',flowNames:{out:'CORP users',dc:'GUEST users',alt:'Shared services'},
+ nodes:{isp:{kind:'isp',x:360,y:16,w:240,h:64,t:'Internet edge',tag:'AS 64501',l:['default route']},
+  core:{kind:'router',x:360,y:190,w:240,h:96,t:'CORE',tag:'AS 64500',l:['VRF CORP · VRF GUEST','VRF SHARED · BGP per VRF']},
+  corp:{kind:'host',x:40,y:400,w:240,h:66,t:'VRF CORP',l:['10.20.0.0/16 · RT 64500:10']},
+  shr:{kind:'host',x:360,y:400,w:240,h:66,t:'VRF SHARED',l:['DNS, AD 10.99.0.0/24 · RT 64500:99']},
+  guest:{kind:'host',x:680,y:400,w:240,h:66,t:'VRF GUEST',l:['10.50.0.0/16 · RT 64500:50']},
+  fw:{kind:'host',x:360,y:540,w:240,h:60,t:'Firewall',l:['inspects leaked traffic (optional)']}},
+ links:[['isp','core',{kind:'ebgp',label:'eBGP in VRF INET'}],['core','corp',{kind:'lan'}],['core','shr',{kind:'lan'}],['core','guest',{kind:'lan'}],['shr','fw',{kind:'lan'}]],
+ modes:{
+  iso:{label:'1 · Isolated VRFs',flows:[],badge:{core:'3 separate routing tables'},note:[
+   ['What happens',['Each VRF has its own routing table. CORP cannot reach GUEST or SHARED; nobody has internet.','Same router, same physical links, fully separated control and forwarding planes.']],
+   ['Why VRFs',['Segmentation without separate hardware: guests, IoT, PCI, OT, partners.','Overlapping addresses are allowed in different VRFs.']]]},
+  leak:{label:'2 · Leak shared services',flows:[{c:'out',path:['corp','core','shr']},{c:'dc',path:['guest','core','shr']}],badge:{core:'import RT 64500:99'},note:[
+   ['What changes',['CORP and GUEST import route-target <code>64500:99</code> (SHARED’s export). SHARED imports both CORP’s and GUEST’s RTs so replies can return.','BGP moves the routes between VRF tables on the same router — no physical change.','CORP and GUEST still cannot reach each other: neither imports the other’s RT.']],
+   ['How it works',['Each VRF exports its routes with a route-target (a BGP extended community). Any VRF that imports that RT installs them.','Needs <code>router bgp</code> with an <code>address-family ipv4 vrf X</code> per VRF, even with no BGP neighbours, plus <code>redistribute connected</code> (or networks).']],
+   ['Expert notes',['Leak only the prefixes you need: <code>import map</code> / <code>export map</code> with route-maps.','Many designs force leaked traffic through a firewall instead of leaking on the core.']]]},
+  inet:{label:'3 · Internet for CORP and GUEST',flows:[{c:'out',path:['corp','core','isp']},{c:'dc',path:['guest','core','isp']}],badge:{core:'default leaked from VRF INET'},note:[
+   ['What changes',['The default route learned in VRF INET (eBGP to the internet edge) is exported with RT <code>64500:1</code>; CORP and GUEST import it.','GUEST gets internet but still no access to CORP — segmentation kept.']],
+   ['Expert notes',['Return traffic: the edge (or NAT firewall) must know how to reach CORP and GUEST ranges — leak those back into INET or NAT at the edge.','Check with <code>show ip route vrf GUEST</code> — leaked routes show the source VRF next hop.']]]}},
+ info:mkInfo({core:{iso:mini('CORE# show ip route vrf GUEST\n      10.50.0.0/16 is directly connected, Vlan50\n! nothing else'),leak:mini('CORE# show ip route vrf GUEST\nC     10.50.0.0/16 is directly connected, Vlan50\nB     10.99.0.0/24 is directly connected (SHARED), Vlan99'),inet:mini('CORE# show ip route vrf GUEST\nB*    0.0.0.0/0 [20/0] via 192.0.2.1 (INET), 00:10:12\nB     10.99.0.0/24 is directly connected (SHARED), Vlan99\nC     10.50.0.0/16 is directly connected, Vlan50')}})};
+const VRFCFG=`vrf definition CORP
+ rd 64500:10
+ address-family ipv4
+  route-target export 64500:10
+  route-target import 64500:10
+!!  route-target import 64500:99
+!!  route-target import 64500:1
+!
+vrf definition GUEST
+ rd 64500:50
+ address-family ipv4
+  route-target export 64500:50
+  route-target import 64500:50
+!!  route-target import 64500:99
+!!  route-target import 64500:1
+!
+vrf definition SHARED
+ rd 64500:99
+ address-family ipv4
+  route-target export 64500:99
+  route-target import 64500:99
+!!  route-target import 64500:10
+!!  route-target import 64500:50
+!
+vrf definition INET
+ rd 64500:1
+ address-family ipv4
+  route-target export 64500:1
+  route-target import 64500:1
+!!  route-target import 64500:10
+!!  route-target import 64500:50
+!
+interface Vlan20
+ vrf forwarding CORP
+ ip address 10.20.0.1 255.255.0.0
+!
+router bgp 64500
+ address-family ipv4 vrf CORP
+  redistribute connected
+ address-family ipv4 vrf GUEST
+  redistribute connected
+ address-family ipv4 vrf SHARED
+  redistribute connected
+ address-family ipv4 vrf INET
+  neighbor 192.0.2.1 remote-as 64501
+  neighbor 192.0.2.1 activate`;
+function pgVrf(){return chap({spec:'vr',
+ lede:`<b>VRFs</b> give one router several separate routing tables. BGP is the tool that moves routes <b>between</b> them in a controlled way: every VRF exports its routes with a <b>route-target</b>, and any VRF that imports that route-target receives them. This is VRF-lite route leaking — the same mechanism MPLS L3VPN uses.`,
+ intro:[['Terms',table(['Term','Meaning'],[['RD (route distinguisher)','makes a prefix unique per VRF inside BGP (e.g. 64500:10)'],['RT (route-target)','extended community deciding who imports a route'],['Export RT','tag put on routes leaving the VRF'],['Import RT','which tags this VRF accepts']])],
+  ['Design rules',`<ul class="ul"><li>Import only what is needed; use import / export maps to filter prefixes.</li><li>Shared services must import the client VRFs’ RTs too — otherwise replies have no route.</li><li>Leaking between security zones is a security decision: many designs route through a firewall instead.</li><li>Overlapping prefixes cannot be leaked into the same VRF.</li></ul>`]],
+ cfg:[['CORE',VRFCFG,'Highlighted: the imports that create the leaks. Remove a line and that leak disappears.']],
+ ver:[['Routes per VRF',`CORE# show ip route vrf CORP
+B*    0.0.0.0/0 [20/0] via 192.0.2.1 (INET)
+B     10.99.0.0/24 is directly connected (SHARED), Vlan99
+C     10.20.0.0/16 is directly connected, Vlan20
+CORE# show bgp vpnv4 unicast vrf CORP`],['Route-targets',`CORE# show ip bgp vpnv4 vrf SHARED 10.99.0.0
+  Extended Community: RT:64500:99`]],
+ mist:['<b>One-way leak</b> — routes go one way, replies have no path back.','<b>Missing <code>address-family ipv4 vrf X</code></b> under BGP — no routes exported even with RTs set.','<b>Leaking GUEST into CORP</b> by importing too broadly.','<b>Forgetting the return route at the internet edge</b> when leaking a default.'],
+ use:[['Share DNS/AD with every VRF','SHARED exports, everyone imports (and SHARED imports theirs)'],['Internet for some VRFs','export default from INET, import where needed'],['Filter a leak','<code>import map ROUTEMAP</code> in the VRF'],['See leaks','<code>show ip route vrf X</code> → "(SOURCE-VRF)"']],
+ quiz:[{q:'GUEST imports SHARED’s RT, but pings to DNS fail. Most likely?',o:['DNS is down','SHARED does not import GUEST’s RT — no return route','RD mismatch'],a:1,x:'Leaks must be configured in both directions.'}]})}
+
+/* ======================= DATA-CENTRE LEAF-SPINE ======================= */
+SPECS.dc={id:'dc',title:'eBGP underlay, leaf-spine — click a situation, then a switch',W:960,H:560,defSel:'l1',flowNames:{out:'Server A → Server B',adv:'Loopback advertisement'},
+ nodes:{s1:{kind:'core',x:200,y:40,w:220,h:76,t:'SPINE-1',tag:'AS 65100'},s2:{kind:'core',x:540,y:40,w:220,h:76,t:'SPINE-2',tag:'AS 65100'},
+  l1:{kind:'router',x:60,y:260,w:220,h:76,t:'LEAF-1',tag:'AS 65001'},l2:{kind:'router',x:370,y:260,w:220,h:76,t:'LEAF-2',tag:'AS 65002'},l3:{kind:'router',x:680,y:260,w:220,h:76,t:'LEAF-3',tag:'AS 65003'},
+  sa:{kind:'host',x:60,y:440,w:220,h:62,t:'Server A',l:['10.10.1.10']},sb:{kind:'host',x:680,y:440,w:220,h:62,t:'Server B',l:['10.10.3.10']}},
+ links:[['s1','l1',{kind:'ebgp'}],['s1','l2',{kind:'ebgp'}],['s1','l3',{kind:'ebgp'}],['s2','l1',{kind:'ebgp'}],['s2','l2',{kind:'ebgp'}],['s2','l3',{kind:'ebgp'}],['l1','sa',{kind:'lan'}],['l3','sb',{kind:'lan'}]],
+ modes:{
+  ecmp:{label:'1 · ECMP over both spines',flows:[{c:'out',path:['sa','l1','s1','l3','sb']},{c:'out',path:['sa','l1','s2','l3','sb']}],badge:{l1:'2 equal paths · maximum-paths',s1:'',s2:''},note:[
+   ['What happens',['Every leaf has its own AS; both spines share AS 65100. Every link is an eBGP session (RFC 7938 design).','LEAF-1 learns Server B’s subnet via SPINE-1 (<code>65100 65003</code>) and via SPINE-2 (<code>65100 65003</code>) — equal paths.','With <code>maximum-paths</code> both are installed → traffic is hashed per flow across both spines.']],
+   ['Why eBGP in the data centre',['One protocol, simple policy, huge scale, clear failure domains, no IGP flooding.','AS_PATH gives free loop prevention between tiers.']],
+   ['Expert notes',['Equal paths must have the same AS_PATH for ECMP by default; <code>bestpath as-path multipath-relax</code> allows different paths of equal length.','The same underlay carries the EVPN overlay (VXLAN) in modern fabrics — overlay is a separate topic.']]]},
+  spine:{label:'2 · Spine fails',flows:[{c:'out',path:['sa','l1','s2','l3','sb']}],down:{nodes:['s1']},badge:{l1:'1 path left'},note:[
+   ['What happens',['SPINE-1 fails → its sessions drop (BFD on fabric links makes it sub-second).','Leaves keep the path via SPINE-2 — half the bandwidth, no outage.']],
+   ['Expert notes',['Fabric capacity planning: N spines → losing one removes 1/N of the bandwidth.','Use BFD on all fabric links; interfaces are usually direct, so fast-external-fallover also helps.']]]},
+  same:{label:'3 · Same AS on every leaf',flows:[{c:'out',path:['sa','l1']}],badge:{l3:'drops path with own AS',l1:'no route to Server B'},note:[
+   ['What happens',['If all leaves use AS 65000, LEAF-3 sees its own AS in <code>65100 65000</code> from LEAF-1 → dropped. Leaves cannot reach each other.']],
+   ['Fixes',['Unique AS per leaf (preferred).','<code>allowas-in</code> on leaves, or <code>as-override</code> / <code>disable-peer-as-check</code> on spines (vendor-specific).']]]}},
+ info:mkInfo({l1:{ecmp:mini('LEAF-1# show ip route 10.10.3.0/24\n10.10.3.0/24, ubest/mbest: 2/0\n    *via 10.1.1.0, [20/0], bgp-65001, external, tag 65100\n    *via 10.1.2.0, [20/0], bgp-65001, external, tag 65100'),spine:mini('LEAF-1# show ip route 10.10.3.0/24\n10.10.3.0/24, ubest/mbest: 1/0\n    *via 10.1.2.0, [20/0], bgp-65001, external, tag 65100'),same:mini('LEAF-1# show ip route 10.10.3.0/24\nRoute not found')}})};
+function pgDcbgp(){return chap({spec:'dc',
+ lede:`Modern data centres use <b>eBGP as the underlay</b> of a leaf-spine fabric (RFC 7938): every leaf has its own AS, spines share one AS, every link is an eBGP session, and <b>ECMP</b> spreads traffic across all spines. The examples use NX-OS, the usual Cisco DC platform.`,
+ intro:[['Design',table(['Item','Typical choice'],[['Spines','one shared private AS (65100)'],['Leaves','unique private AS each (65001, 65002 …)'],['Peering','directly connected /31 links, BFD'],['Advertised','loopbacks + server subnets'],['ECMP','<code>maximum-paths 4</code> (or more)'],['Overlay','EVPN / VXLAN on top (separate topic)']])],
+  ['Why it works well',`<ul class="ul"><li>Failure of a link or spine removes paths, never creates loops.</li><li>Policy is per-AS and simple.</li><li>Scales to thousands of switches; no IGP flooding domain.</li></ul>`]],
+ cfg:[['LEAF-1 (NX-OS)',`feature bgp
+feature bfd
+!
+router bgp 65001
+  router-id 10.0.0.11
+!!  bestpath as-path multipath-relax
+  address-family ipv4 unicast
+    network 10.0.0.11/32
+    network 10.10.1.0/24
+!!    maximum-paths 4
+  neighbor 10.1.1.0
+    remote-as 65100
+    bfd
+    address-family ipv4 unicast
+  neighbor 10.1.2.0
+    remote-as 65100
+    bfd
+    address-family ipv4 unicast`],['SPINE-1 (NX-OS)',`router bgp 65100
+  router-id 10.0.0.1
+  address-family ipv4 unicast
+    maximum-paths 4
+  neighbor 10.1.1.1
+    remote-as 65001
+    bfd
+    address-family ipv4 unicast
+  neighbor 10.1.3.1
+    remote-as 65002
+    bfd
+    address-family ipv4 unicast
+  neighbor 10.1.5.1
+    remote-as 65003
+    bfd
+    address-family ipv4 unicast`]],
+ ver:[['ECMP',`LEAF-1# show ip route 10.10.3.0/24
+10.10.3.0/24, ubest/mbest: 2/0
+    *via 10.1.1.0, [20/0], bgp-65001, external, tag 65100
+    *via 10.1.2.0, [20/0], bgp-65001, external, tag 65100`,'"ubest 2" = two equal paths installed.'],['Sessions',`LEAF-1# show bgp ipv4 unicast summary`]],
+ mist:['<b>No maximum-paths</b> — one spine carries everything.','<b>Same AS on all leaves</b> without allowas-in — no leaf-to-leaf routes.','<b>No BFD</b> on fabric links.','<b>Advertising /31 link subnets</b> everywhere — not needed; loopbacks and server subnets are enough.'],
+ use:[['Equal-cost spreading','<code>maximum-paths N</code>'],['Equal length, different paths','<code>bestpath as-path multipath-relax</code>'],['Fast failure','BFD on every fabric link'],['Check','<code>show ip route</code> → ubest count']],
+ quiz:[{q:'Why give every leaf its own AS?',o:['Required by NX-OS','So eBGP loop prevention does not drop leaf-to-leaf routes','For faster convergence'],a:1,x:'With a shared leaf AS, a leaf sees its own AS in the path and drops it.'}]})}
+
+/* ======================= OTHER VENDORS ======================= */
+/* Same design as "One router, two ISPs": LP 200 on ISP-A default, prepend x3 to ISP-B, announce 203.0.113.0/24 only */
+function vSpec(id,name,tag,cmds){const S={id,title:`${name} with two ISPs — click a situation, then a device`,W:900,H:600,defSel:'edge',flowNames:{out:'Outbound: users → internet',in:'Inbound: internet → 203.0.113.0/24'},
+ nodes:{inet:{kind:'internet',x:330,y:16,w:240,h:58,t:'Internet'},
+  ispa:{kind:'isp',x:90,y:130,w:230,h:72,t:'ISP-A',tag:'AS 64501',l:['primary · 192.0.2.1']},
+  ispb:{kind:'isp',x:580,y:130,w:230,h:72,t:'ISP-B',tag:'AS 64502',l:['backup · 192.0.2.5']},
+  edge:{kind:'fw',x:310,y:290,w:280,h:92,t:name,tag:tag,l:['port1 192.0.2.2 → ISP-A','port2 192.0.2.6 → ISP-B']},
+  lan:{kind:'host',x:330,y:480,w:240,h:62,t:'LAN + DMZ',l:['203.0.113.0/24 public']}},
+ links:[['inet','ispa'],['inet','ispb'],['ispa','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.0/30',dx:-70}],['ispb','edge',{kind:'ebgp',label:'eBGP',sub:'192.0.2.4/30',dx:70}],['edge','lan',{kind:'lan'}]],
+ modes:{
+  normal:{label:'Normal',flows:[{c:'out',path:['lan','edge','ispa','inet']},{c:'in',path:['inet','ispa','edge','lan']}],badge:{edge:'LP 200 from A · prepend ×3 to B'},note:cmds.normal},
+  adown:{label:'ISP-A fails',flows:[{c:'out',path:['lan','edge','ispb','inet']},{c:'in',path:['inet','ispb','edge','lan']}],down:{links:[['ispa','edge']]},badge:{edge:'only ISP-B left'},note:cmds.adown},
+  nopol:{label:'Policy missing',flows:[{c:'out',path:['lan','edge','ispa','inet']},{c:'in',path:['inet','ispb','edge','lan']}],badge:{edge:'no LP · no prepend'},note:cmds.nopol}},
+ info:mkInfo({edge:cmds.info,ispa:nt('Sends a default route; receives 203.0.113.0/24 with AS_PATH 64500.'),ispb:nt('Sends a default route; receives 203.0.113.0/24 with AS_PATH 64500 64500 64500 64500 (prepended).')})};SPECS[id]=S}
+const vNopol=(name,where)=>[['What happens',[`Both defaults have the same attributes, so ${name} uses the oldest / lowest-router-ID path — outbound may use ISP-A.`,'Our prefix is announced equally to both ISPs → part of the internet returns traffic via ISP-B.','Out via one ISP, back via the other: the firewall’s own session table sees the reply arrive on a different interface.']],['On a firewall this is worse',[`${name} is stateful: asymmetric return traffic can be dropped (anti-spoofing / reverse-path checks, or no matching session on that interface).`,`Check ${where} for drops before blaming the ISP.`]]];
+
+/* ---------- FortiGate ---------- */
+vSpec('vfg','FortiGate','FortiOS 7.x',{
+ normal:[['What happens',['Route-map <code>ISPA-IN</code> sets local-preference 200 on the default from ISP-A; ISP-B’s default keeps 100.','Route-map <code>ISPB-OUT</code> prepends <code>64500 64500 64500</code> to our /24 towards ISP-B.','BGP routes are installed in the FortiGate routing table (AD 20) and used by firewall policies like any other route.']],
+  ['FortiGate specifics',['Policies decide what may pass; BGP only decides where. Both ISP interfaces need outbound policies and SNAT/IP pools per ISP.','A BGP <code>network</code> is announced only if the route exists in the routing table (network-import-check), so keep a blackhole static for the /24.','Check the neighbour’s <code>send-community</code> setting before relying on communities.']],
+  ['Check it',['<code>get router info bgp summary</code>','<code>get router info bgp network</code>','<code>get router info routing-table bgp</code>']]],
+ adown:[['What happens',['BFD (if enabled on both sides) or the hold timer brings ISP-A down; the LP 200 default is removed; ISP-B’s default is installed.','Sessions already in the FortiGate session table on port1 must re-establish via port2 (new NAT address).']],['Expert notes',['SD-WAN rules on FortiGate can steer per application on top of BGP, but keep one owner of the default route to avoid confusion.','<code>execute router clear bgp ip 192.0.2.1 soft in</code> re-applies inbound policy without a reset.']]],
+ nopol:vNopol('FortiGate','<code>diagnose debug flow</code> (look for "reverse path check fail")'),
+ info:mini('FGT # get router info bgp network\n   Network          Next Hop        Metric LocPrf Weight Path\n*> 0.0.0.0/0        192.0.2.1            0    200      0 64501 i\n*                   192.0.2.5            0             0 64502 i\n*> 203.0.113.0/24   0.0.0.0              0         32768 i\n(columns trimmed)')});
+const FGTCFG=`config router prefix-list
+    edit "DEFAULT-ONLY"
+        config rule
+            edit 1
+                set prefix 0.0.0.0 0.0.0.0
+                unset ge
+                unset le
+            next
+        end
+    next
+    edit "OUR-PREFIX"
+        config rule
+            edit 1
+                set prefix 203.0.113.0 255.255.255.0
+                unset ge
+                unset le
+            next
+        end
+    next
+end
+config router route-map
+    edit "ISPA-IN"
+        config rule
+            edit 1
+                set match-ip-address "DEFAULT-ONLY"
+!!                set set-local-preference 200
+            next
+        end
+    next
+    edit "ISPB-IN"
+        config rule
+            edit 1
+                set match-ip-address "DEFAULT-ONLY"
+            next
+        end
+    next
+    edit "ISPA-OUT"
+        config rule
+            edit 1
+                set match-ip-address "OUR-PREFIX"
+            next
+        end
+    next
+    edit "ISPB-OUT"
+        config rule
+            edit 1
+                set match-ip-address "OUR-PREFIX"
+!!                set set-aspath-action prepend
+!!                set set-aspath "64500 64500 64500"
+            next
+        end
+    next
+end
+config router bgp
+    set as 64500
+    set router-id 10.255.0.1
+    config neighbor
+        edit "192.0.2.1"
+            set remote-as 64501
+            set description "ISP-A"
+            set bfd enable
+            set route-map-in "ISPA-IN"
+            set route-map-out "ISPA-OUT"
+            set maximum-prefix 10
+        next
+        edit "192.0.2.5"
+            set remote-as 64502
+            set description "ISP-B"
+            set bfd enable
+            set route-map-in "ISPB-IN"
+            set route-map-out "ISPB-OUT"
+            set maximum-prefix 10
+        next
+    end
+    config network
+        edit 1
+            set prefix 203.0.113.0 255.255.255.0
+        next
+    end
+end
+config router static
+    edit 0
+        set dst 203.0.113.0 255.255.255.0
+        set blackhole enable
+    next
+end`;
+function pgFgt(){return chap({spec:'vfg',
+ lede:`The same active / standby design as ${lk('oneedge','One router, two ISPs')}, on a <b>FortiGate</b>. FortiOS uses prefix-lists and route-maps like Cisco, but configured in <code>config … edit … next … end</code> blocks, with <code>set-</code> prefixes on route-map actions.`,
+ intro:[['Cisco → FortiOS',table(['Cisco IOS-XE','FortiOS'],[['<code>ip prefix-list</code>','<code>config router prefix-list</code>'],['<code>route-map … set local-preference</code>','<code>set set-local-preference</code>'],['<code>set as-path prepend</code>','<code>set set-aspath-action prepend</code> + <code>set set-aspath</code>'],['<code>neighbor X route-map … in</code>','<code>set route-map-in</code>'],['<code>fall-over bfd</code>','<code>set bfd enable</code> (BFD also enabled on the interface / system)'],['<code>show ip bgp</code>','<code>get router info bgp network</code>'],['<code>clear ip bgp X soft in</code>','<code>execute router clear bgp ip X soft in</code>']])],
+  ['Before you start',`<ul class="ul"><li>Firewall policies must allow traffic out of both ISP interfaces, with NAT per interface.</li><li>BGP to the ISP itself is allowed by the FortiGate (local traffic), but trusted-host / local-in policies may block TCP 179 — check them.</li><li>Keep only one source of the default route (BGP) — remove old static defaults or give them a higher distance.</li></ul>`]],
+ cfg:[['FortiGate',FGTCFG,'Exact option names can vary slightly between FortiOS releases — use <code>?</code> on the CLI to confirm.']],
+ ver:[['Summary',`FGT # get router info bgp summary
+BGP router identifier 10.255.0.1, local AS number 64500
+Neighbor    V    AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+192.0.2.1   4 64501     812     805        5    0    0 1d10h        1
+192.0.2.5   4 64502     810     806        5    0    0 1d10h        1`],['Advertised',`FGT # get router info bgp neighbors 192.0.2.5 advertised-routes`],['Debug',`FGT # diagnose ip router bgp all enable
+FGT # diagnose ip router bgp level info
+FGT # diagnose debug enable
+... reproduce ...
+FGT # diagnose debug disable`,'Turn debug off afterwards.']],
+ mist:['<b>Missing blackhole static</b> → the network is not announced.','<b>Route-map rule without match</b> applies to everything — be explicit.','<b>Old static default (distance 10)</b> beats the BGP default (20).','<b>No local-in permission</b> for TCP 179 on hardened FortiGates.'],
+ use:[['Session status','<code>get router info bgp summary</code>'],['Table','<code>get router info bgp network</code>'],['Routing table','<code>get router info routing-table all</code>'],['Re-apply policy','<code>execute router clear bgp ip X soft in|out</code>']],
+ quiz:[{q:'Which FortiOS route-map action prepends?',o:['set set-aspath with set-aspath-action prepend','set as-path prepend','set prepend 3'],a:0,x:'FortiOS uses set-aspath-action prepend plus the AS list in set-aspath.'}]})}
+
+/* ---------- Palo Alto ---------- */
+vSpec('vpa','Palo Alto','PAN-OS 10.x/11.x',{
+ normal:[['What happens',['BGP runs inside a <b>virtual router</b> (legacy engine) or <b>logical router</b> (Advanced Routing Engine, PAN-OS 10.2+).','Import rule on ISP-A: match <code>0.0.0.0/0</code>, action allow, update local-preference 200.','Export rule to ISP-B: match <code>203.0.113.0/24</code>, action allow, AS_PATH prepend 3.','Our prefix enters BGP through a redistribution profile (static route to the /24).']],
+  ['Palo Alto specifics',['Security policy still decides what passes; the zone of each ISP interface matters.','Commit is required for any change; check with <code>show routing protocol bgp …</code> after commit.']],
+  ['Check it',['<code>show routing protocol bgp summary</code>','<code>show routing protocol bgp loc-rib</code>','<code>show routing route type bgp</code>']]],
+ adown:[['What happens',['Session to ISP-A drops (BFD profile on the peer, or hold timer). LP 200 route removed; ISP-B’s default installed.','Existing sessions re-route; NAT rules per egress interface must exist for ISP-B.']],['Expert notes',['Use a BFD profile on both peers (Network → Network Profiles → BFD).','Path monitoring on static routes is a different feature — don’t mix static defaults with BGP defaults.']]],
+ nopol:vNopol('Palo Alto','<code>show counter global filter delta yes severity drop</code>'),
+ info:mini('> show routing protocol bgp loc-rib\nPrefix            Nexthop      Peer    Weight LocPrf Org  Med  flap AS-Path\n*0.0.0.0/0        192.0.2.1    ISP-A        0    200 igp    0    0 64501\n 0.0.0.0/0        192.0.2.5    ISP-B        0    100 igp    0    0 64502\n(simplified)')});
+const PANGUI=`Network > Virtual Routers > default > BGP
+  General:   Enable, Router ID 10.255.0.1, AS Number 64500
+             Install Route = enabled
+  Peer Group "ISP" (Type: EBGP)
+    Peer ISP-A: Peer AS 64501, Local: ethernet1/1 192.0.2.2/30, Peer IP 192.0.2.1
+                BFD profile: default
+    Peer ISP-B: Peer AS 64502, Local: ethernet1/2 192.0.2.6/30, Peer IP 192.0.2.5
+!!  Import:  rule ISPA-LP      used by ISP-A
+!!           match prefix 0.0.0.0/0 (exact)   action Allow, Local Pref 200
+             rule ISPB-DEF     used by ISP-B
+             match prefix 0.0.0.0/0 (exact)   action Allow
+             (add a final Deny rule so only the default is accepted —
+              confirm unmatched-route behaviour on your release)
+!!  Export:  rule TO-ISPB      used by ISP-B
+!!           match prefix 203.0.113.0/24      action Allow, AS Path Prepend 3
+             rule TO-ISPA      used by ISP-A
+             match prefix 203.0.113.0/24      action Allow
+  Redist Rules: profile OUR-NET (static 203.0.113.0/24), Set Origin IGP
+Network > Virtual Routers > default > Static Routes
+  203.0.113.0/24  next hop: Discard`;
+const PANCLI=`# legacy routing engine, configure mode (verify keywords with Tab on your release)
+set network virtual-router default protocol bgp enable yes
+set network virtual-router default protocol bgp router-id 10.255.0.1
+set network virtual-router default protocol bgp local-as 64500
+set network virtual-router default protocol bgp install-route yes
+set network virtual-router default protocol bgp peer-group ISP type ebgp
+set network virtual-router default protocol bgp peer-group ISP peer ISP-A peer-as 64501
+set network virtual-router default protocol bgp peer-group ISP peer ISP-A local-address interface ethernet1/1
+set network virtual-router default protocol bgp peer-group ISP peer ISP-A local-address ip 192.0.2.2/30
+set network virtual-router default protocol bgp peer-group ISP peer ISP-A peer-address ip 192.0.2.1
+set network virtual-router default protocol bgp peer-group ISP peer ISP-B peer-as 64502
+set network virtual-router default protocol bgp peer-group ISP peer ISP-B local-address interface ethernet1/2
+set network virtual-router default protocol bgp peer-group ISP peer ISP-B local-address ip 192.0.2.6/30
+set network virtual-router default protocol bgp peer-group ISP peer ISP-B peer-address ip 192.0.2.5
+!!set network virtual-router default protocol bgp policy import rules ISPA-LP used-by ISP-A
+!!set network virtual-router default protocol bgp policy import rules ISPA-LP match address-prefix 0.0.0.0/0 exact yes
+!!set network virtual-router default protocol bgp policy import rules ISPA-LP action allow update local-preference 200
+!!set network virtual-router default protocol bgp policy export rules TO-ISPB used-by ISP-B
+!!set network virtual-router default protocol bgp policy export rules TO-ISPB match address-prefix 203.0.113.0/24 exact yes
+!!set network virtual-router default protocol bgp policy export rules TO-ISPB action allow update as-path prepend 3
+commit`;
+function pgPan(){return chap({spec:'vpa',
+ lede:`The same active / standby design on a <b>Palo Alto</b> firewall. PAN-OS keeps BGP inside a <b>virtual router</b> (or a <b>logical router</b> with the Advanced Routing Engine). Policy is written as <b>import</b> and <b>export rules</b> per peer instead of route-maps, and most engineers configure it in the GUI.`,
+ intro:[['Cisco → PAN-OS',table(['Cisco IOS-XE','PAN-OS (legacy engine)'],[['<code>router bgp 64500</code>','Virtual Router → BGP → General: AS, router ID'],['neighbor','Peer Group (type EBGP) → Peer'],['inbound route-map','Import rule (used-by peer)'],['outbound route-map','Export rule (used-by peer)'],['<code>network</code> + Null0','Redistribution profile + static route next hop Discard'],['<code>show ip bgp</code>','<code>show routing protocol bgp loc-rib</code>'],['<code>show ip bgp summary</code>','<code>show routing protocol bgp summary</code> / <code>peer</code>']])],
+  ['Advanced Routing Engine (10.2+ / 11.x)',`<ul class="ul"><li>Enabled in Device → Setup → Management → General Settings; changes the config model to <b>logical routers</b> with route-maps and prefix-lists much closer to Cisco.</li><li>Commands change: <code>show advanced-routing bgp peer status</code>, <code>show advanced-routing route</code>.</li><li>Same design: LP 200 in from ISP-A, prepend ×3 out to ISP-B.</li></ul>`]],
+ cfg:[['GUI steps',PANGUI],['CLI (legacy)',PANCLI,'PAN-OS CLI keywords differ between releases — confirm with Tab completion. The GUI path is the reference.']],
+ ver:[['Peers',`> show routing protocol bgp peer
+  peer ISP-A: status Established, peer AS 64501
+  peer ISP-B: status Established, peer AS 64502
+(simplified)`],['RIB',`> show routing protocol bgp loc-rib
+> show routing protocol bgp rib-out
+> show routing route type bgp`]],
+ mist:['<b>"Install Route" not enabled</b> — BGP is Established but nothing goes into the routing table.','<b>No explicit deny import rule</b> — add one if you want "default only", rather than relying on unmatched-route behaviour.','<b>Forgetting to commit</b>.','<b>Wrong virtual router</b> — interfaces must be in the VR where BGP runs.'],
+ use:[['Sessions','<code>show routing protocol bgp peer</code>'],['What we learned','<code>show routing protocol bgp loc-rib</code>'],['What we send','<code>show routing protocol bgp rib-out</code>'],['Drops','<code>show counter global filter delta yes severity drop</code>']],
+ quiz:[{q:'BGP is Established on the Palo Alto but no BGP routes appear in the routing table. First check?',o:['The ISP','"Install Route" in BGP General settings','The security policy'],a:1,x:'Without Install Route the BGP RIB is not copied into the forwarding table.'}]})}
+
+/* ---------- Check Point ---------- */
+vSpec('vcp','Check Point','Gaia R81.x',{
+ normal:[['What happens',['BGP is configured in <b>Gaia clish</b> (or the Gaia web portal) on each gateway — not in SmartConsole.','Route map <code>ISPA-IN</code> (import on ISP-A) sets localpref 200 on 0.0.0.0/0.','Route map <code>TO-ISPB</code> (export to ISP-B) matches our /24 and prepends 3×.','Our /24 comes from a static route with next hop <code>blackhole</code>, exported via the route map (match protocol static).']],
+  ['Check Point specifics',['The security policy in SmartConsole must allow BGP (TCP 179) between the gateway and the ISP peer, and the traffic you route.','ClusterXL: run BGP on each member with the same config; peers use the cluster VIP or member IPs depending on design — be consistent. Members may hide their own outgoing traffic behind the cluster VIP, which matters for peering from member IPs.','Save with <code>save config</code> — clish changes are not persistent otherwise.']],
+  ['Check it',['<code>show bgp summary</code>','<code>show bgp peers</code>','<code>show route bgp</code>']]],
+ adown:[['What happens',['Session to ISP-A drops; the localpref 200 route is withdrawn; ISP-B’s default installed.','Hide NAT must exist for the ISP-B interface so users keep internet.']],['Expert notes',['<code>show bgp peer 192.0.2.1 detailed</code> shows the last error / state change.','RouteD (the Gaia routing daemon) logs state changes — log location varies by version; check the SK articles for yours.']]],
+ nopol:vNopol('Check Point','<code>fw ctl zdebug + drop</code>'),
+ info:mini('GW> show route bgp\nCodes: B - BGP\nB     0.0.0.0/0          via 192.0.2.1, eth1, cost 0, age 3600\n\nGW> show bgp peers\nPeer ID        AS     Routes  ActRts  State        InUpd  OutUpd  Uptime\n192.0.2.1      64501  1       1       Established  2      1       1d10h\n192.0.2.5      64502  1       0       Established  2      1       1d10h\n(simplified)')});
+const CPCFG=`# Gaia clish
+set as 64500
+set router-id 10.255.0.1
+!
+set static-route 203.0.113.0/24 nexthop blackhole
+!
+set bgp external remote-as 64501 on
+set bgp external remote-as 64501 peer 192.0.2.1 on
+set bgp external remote-as 64501 peer 192.0.2.1 description "ISP-A"
+set bgp external remote-as 64502 on
+set bgp external remote-as 64502 peer 192.0.2.5 on
+set bgp external remote-as 64502 peer 192.0.2.5 description "ISP-B"
+!
+!!set routemap ISPA-IN id 10 on
+!!set routemap ISPA-IN id 10 match network 0.0.0.0/0 exact
+!!set routemap ISPA-IN id 10 action localpref 200
+set routemap ISPB-IN id 10 on
+set routemap ISPB-IN id 10 match network 0.0.0.0/0 exact
+!
+set routemap TO-ISPA id 10 on
+set routemap TO-ISPA id 10 match protocol static
+set routemap TO-ISPA id 10 match network 203.0.113.0/24 exact
+!!set routemap TO-ISPB id 10 on
+!!set routemap TO-ISPB id 10 match protocol static
+!!set routemap TO-ISPB id 10 match network 203.0.113.0/24 exact
+!!set routemap TO-ISPB id 10 action aspath-prepend-count 3
+!
+set bgp external remote-as 64501 peer 192.0.2.1 import-routemap ISPA-IN preference 1 on
+set bgp external remote-as 64501 peer 192.0.2.1 export-routemap TO-ISPA preference 1 on
+set bgp external remote-as 64502 peer 192.0.2.5 import-routemap ISPB-IN preference 1 on
+set bgp external remote-as 64502 peer 192.0.2.5 export-routemap TO-ISPB preference 1 on
+!
+save config`;
+function pgCkp(){return chap({spec:'vcp',
+ lede:`The same active / standby design on a <b>Check Point</b> gateway. Dynamic routing lives in <b>Gaia</b> (clish or web portal) on every gateway or cluster member; SmartConsole only provides the security policy that must allow BGP and the routed traffic. Policy is written as <b>route maps</b> attached to peers as import / export maps.`,
+ intro:[['Cisco → Gaia clish',table(['Cisco IOS-XE','Gaia clish'],[['<code>router bgp 64500</code>','<code>set as 64500</code>'],['<code>neighbor X remote-as Y</code>','<code>set bgp external remote-as Y peer X on</code>'],['route-map in / out','<code>import-routemap</code> / <code>export-routemap</code> on the peer'],['<code>set local-preference 200</code>','<code>action localpref 200</code>'],['<code>set as-path prepend …</code>','<code>action aspath-prepend-count 3</code>'],['static to Null0','<code>nexthop blackhole</code>'],['<code>show ip bgp summary</code>','<code>show bgp summary</code> / <code>show bgp peers</code>'],['<code>show ip route bgp</code>','<code>show route bgp</code>']])],
+  ['Before you start',`<ul class="ul"><li>Access policy: allow TCP 179 between the gateway and each ISP peer, then install policy.</li><li>Cluster: configure BGP identically on every member (or use cluster-wide config via the web portal where available).</li><li>Gaia exports only what an export route map (or route redistribution) allows — be explicit.</li><li>Always <code>save config</code>.</li></ul>`]],
+ cfg:[['Gaia clish',CPCFG,'Gaia keyword spelling can differ between versions — use Tab completion in clish to confirm. The structure (route maps attached as import / export with a preference) is the same.']],
+ ver:[['Peers',`GW> show bgp peers
+Peer ID        AS     Routes  ActRts  State        InUpd  OutUpd  Uptime
+192.0.2.1      64501  1       1       Established  2      1       1d10h
+192.0.2.5      64502  1       0       Established  2      1       1d10h`],['Per peer',`GW> show bgp peer 192.0.2.5 advertise
+GW> show bgp peer 192.0.2.1 received
+GW> show route bgp`],['Drops',`[Expert@GW:0]# fw ctl zdebug + drop | grep 192.0.2.1`,'Shows if the security policy is dropping TCP 179.']],
+ mist:['<b>Access policy blocks TCP 179</b> — session stays Active.','<b>No export route map / redistribution</b> — the ISP receives nothing.','<b>Forgetting <code>save config</code></b> — BGP gone after reboot.','<b>Different BGP config on cluster members</b> — failover breaks routing.'],
+ use:[['Sessions','<code>show bgp peers</code>'],['Routes in RIB','<code>show route bgp</code>'],['What we send','<code>show bgp peer X advertise</code>'],['Policy drops','<code>fw ctl zdebug + drop</code>']],
+ quiz:[{q:'Where is BGP configured on a Check Point gateway?',o:['SmartConsole','Gaia clish / web portal on the gateway','The management server'],a:1,x:'Routing is per gateway in Gaia; SmartConsole holds the security policy.'}]})}
+
+
 /* ---------- study notes per situation tab (bullet points) ---------- */
 function N(spec,mode,sec){if(SPECS[spec]&&SPECS[spec].modes[mode])SPECS[spec].modes[mode].note=sec}
 
@@ -2604,7 +3162,7 @@ N('ts','notbest',[
 
 
 /* ---------------- render ---------------- */
-const PAGES={basics,bestpath,dualedge,localpref,weight:pgWeight,aspath:pgAspath,med:pgMed,origin:pgOrigin,community:pgCommunity,nexthop:pgNexthop,oneedge:pgOneedge,actact:pgActact,carrier:pgCarrier,mpls:pgMpls,cloud:pgCloud,rr:pgRr,condef:pgCondef,vpnbk:pgVpnbk,secure:pgSecure,trouble:pgTrouble,designer:pgDesigner};
+const PAGES={basics,bestpath,dualedge,localpref,weight:pgWeight,aspath:pgAspath,med:pgMed,origin:pgOrigin,community:pgCommunity,nexthop:pgNexthop,oneedge:pgOneedge,actact:pgActact,carrier:pgCarrier,mpls:pgMpls,cloud:pgCloud,rr:pgRr,condef:pgCondef,vpnbk:pgVpnbk,secure:pgSecure,trouble:pgTrouble,designer:pgDesigner,conv:pgConv,confed:pgConfed,addpath:pgAddpath,vrf:pgVrf,dcbgp:pgDcbgp,fgt:pgFgt,pan:pgPan,ckp:pgCkp};
 function render(){const it=MENU.flatMap(g=>g[1]).find(x=>x[0]===PAGE)||MENU[0][1][0];$('main').innerHTML=`<h1 class="pt">${esc(it[1])}</h1>`+(PAGES[PAGE]?PAGES[PAGE]():soon(PAGE));nav();if(PAGE==='designer')desRender()}
 function go(k){PAGE=k;history.pushState(null,'','#'+k);render();window.scrollTo({top:0})}
 document.addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){e.preventDefault();go(p.dataset.p);return}
