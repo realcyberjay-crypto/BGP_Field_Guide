@@ -2304,6 +2304,304 @@ ${card('Generated configuration',`<div class="cpane"><button class="cpy" data-co
 document.addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('des-')){desRead();clearTimeout(window.__dt);window.__dt=setTimeout(desRender,180)}});
 document.addEventListener('change',e=>{if(e.target.id&&e.target.id.startsWith('des-')){desRead();desRender()}});
 
+/* ---------- study notes per situation tab (bullet points) ---------- */
+function N(spec,mode,sec){if(SPECS[spec]&&SPECS[spec].modes[mode])SPECS[spec].modes[mode].note=sec}
+
+/* ===== BGP basics ===== */
+N('bas','ebgp',[
+ ['What happens',['R1 and ISP-A open a TCP session to port 179 (TTL 1 for eBGP by default — they must be directly connected unless you configure multihop).','States: Idle → Connect → OpenSent (OPEN exchanged: AS number, router ID, hold time, capabilities) → OpenConfirm → <b>Established</b>.','ISP-A sends an UPDATE: prefix <code>0.0.0.0/0</code> with attributes — AS_PATH <code>64501</code>, NEXT_HOP <code>192.0.2.1</code>, ORIGIN i.','R1 runs its inbound policy (route-map / prefix-list), stores the path in its BGP table, picks it as best (only path) and installs it in the routing table with AD 20.']],
+ ['Why it matters',['eBGP = between different AS numbers. The receiving router checks the AS_PATH: if it sees its <b>own</b> AS, it drops the route (loop prevention).','Every eBGP hop adds the sender’s AS to the front of the path — that is how the internet measures "distance".','Keepalives every 60 s, hold time 180 s by default (negotiated to the lower value). No keepalive for 180 s = session down.']],
+ ['Check it',['<code>show ip bgp summary</code> — State/PfxRcd shows a number when Established.','<code>show ip bgp neighbors 192.0.2.1</code> — state, timers, capabilities, last reset reason.','<code>show ip bgp 0.0.0.0</code> — every attribute of the path.']],
+ ['Expert notes',['BGP is a path-vector protocol: it chooses by policy and attributes, not by bandwidth or delay.','Session over TCP means you get TCP problems too: MTU, ACLs on 179, MD5 mismatches.','Interview: name the five BGP message types — OPEN, UPDATE, KEEPALIVE, NOTIFICATION, ROUTE-REFRESH.']]]);
+N('bas','ibgp',[
+ ['What happens',['R1 passes its <b>best</b> path to R2 over iBGP (same AS 64500), usually between loopbacks with <code>update-source Loopback0</code>.','The AS_PATH stays <code>64501</code> — iBGP does not prepend your own AS.','Local Preference is now attached (default 100) — it is only carried inside the AS.','The next hop stays <code>192.0.2.1</code> unless R1 uses <code>next-hop-self</code>.']],
+ ['Why it matters',['iBGP carries external routes across your AS so every router makes the same exit decision.','iBGP routes have AD <b>200</b>, so an IGP route to the same prefix (OSPF 110) wins in the routing table.','iBGP sessions are usually multi-hop (loopback to loopback) and rely on the IGP to reach each other.']],
+ ['Check it',['R2: <code>show ip bgp</code> → <code>*&gt;i</code> (i = learned over iBGP).','R2: <code>show ip bgp 0.0.0.0</code> → "internal", localpref 100, next hop.','If R2 shows <code>* i</code> without <code>&gt;</code> → next hop not reachable (see '+lk('nexthop','Next-hop-self')+').']],
+ ['Expert notes',['Only the best path is advertised (unless BGP add-path is configured).','Peering on loopbacks survives a physical link failure as long as the IGP has another path.']]]);
+N('bas','split',[
+ ['What happens',['R2 learned the route from an iBGP peer (R1).','Rule: a route learned from an iBGP peer is <b>never</b> advertised to another iBGP peer.','CORE (iBGP peer of R2 only) therefore never receives the default route — although all sessions are up.']],
+ ['Why the rule exists',['Inside one AS the AS_PATH does not change, so BGP cannot use it to detect loops.','Instead it forbids iBGP → iBGP re-advertisement. The price: every iBGP router must hear the route directly from the router that learned it.']],
+ ['Fixes',['<b>Full mesh</b>: every iBGP router peers with every other — n×(n−1)/2 sessions.','<b>Route reflectors</b>: chosen routers may reflect routes to their clients (see '+lk('rr','route reflectors')+').','<b>Confederations</b>: split the AS into sub-ASes (rare in enterprises).']],
+ ['Expert notes',['Classic symptom: a router in the middle of the network "has no route" although BGP is up everywhere.','<code>show ip bgp neighbors 10.255.0.3 advertised-routes</code> on R2 shows nothing — that is the rule at work, not a filter.']]]);
+N('bas','out',[
+ ['What happens',['R1 has <code>network 203.0.113.0 mask 255.255.255.0</code> under BGP.','BGP only announces it if <b>exactly</b> that prefix and mask exist in the routing table — so we add <code>ip route 203.0.113.0 255.255.255.0 Null0</code>.','R1 sends it to ISP-A with AS_PATH <code>64500</code>; ISP-A passes it on as <code>64501 64500</code>.','Return traffic from the internet can now find you.']],
+ ['Why Null0',['The static to Null0 keeps the /24 permanently in the table, so the announcement never flaps.','Real traffic still uses the more specific routes (connected /25s, /26s…) — longest match wins over the Null0 /24.']],
+ ['Check it',['<code>show ip bgp</code> → <code>*&gt; 203.0.113.0/24 0.0.0.0 … 32768 i</code> (weight 32768 = locally originated).','<code>show ip bgp neighbors 192.0.2.1 advertised-routes</code>.','From outside: a looking glass / route server.']],
+ ['Expert notes',['Always filter outbound with a prefix-list of your own block — it prevents accidental transit.','<code>aggregate-address</code> is the alternative when more-specifics are already in BGP.']]]);
+
+/* ===== Best-path order ===== */
+N('bp','eq',[
+ ['What happens',['R1 has two paths to <code>198.51.100.0/24</code>: A via ISP-A (eBGP) and B via R2 (iBGP).','Weight, Local Preference, AS_PATH length, origin, MED are all equal.','Step 7: <b>eBGP over iBGP</b> — R1 prefers its own external path A.']],
+ ['The order to memorise',['1 Weight (higher) · 2 Local Preference (higher) · 3 Locally originated · 4 AS_PATH (shorter) · 5 Origin (i &lt; e &lt; ?) · 6 MED (lower) · 7 eBGP over iBGP · 8 Lowest IGP metric to next hop · 9 Oldest eBGP path · 10 Lowest router ID · 11 Shortest cluster list · 12 Lowest neighbour address.','Memory aid: "<b>W</b>e <b>L</b>ove <b>O</b>ranges <b>AS</b> <b>O</b>ranges <b>M</b>ean <b>P</b>ure <b>R</b>efreshment".']],
+ ['Expert notes',['Before step 1: the next hop must be reachable and the path valid.','Step 7 is why each router "naturally" uses its own ISP when nothing is configured.']]]);
+N('bp','as',[
+ ['What happens',['Path A: <code>64501 64511 64510</code> (3 ASes). Path B: <code>64502 64510</code> (2 ASes).','Weight and LP equal → step 4: shorter AS_PATH wins → R1 uses B via R2, even though B is iBGP.','Traffic goes Users → R1 → R2 → ISP-B.']],
+ ['Why',['AS_PATH length is BGP’s rough idea of distance — it knows nothing about bandwidth or latency.','A 1 Gb path can lose to a 100 Mb path because it crosses one more AS.']],
+ ['Expert notes',['<code>bgp bestpath as-path ignore</code> skips this step (hidden command, rarely wise).','AS_SET counts as one; confederation segments do not count.']]]);
+N('bp','lp',[
+ ['What happens',['R1 sets Local Preference 150 on routes from ISP-A.','Step 2 is checked <b>before</b> AS_PATH length → path A wins although it is longer.','R1 tells R2 (iBGP) about its LP 150 path, and R2 also prefers it — the whole AS agrees.']],
+ ['Why LP is the main outbound tool',['It travels to every iBGP router — one change steers the whole AS.','It overrides AS_PATH, origin, MED and eBGP-vs-iBGP.']],
+ ['Expert notes',['Default 100; higher wins; never sent to eBGP neighbours.','See the '+lk('localpref','Local Preference')+' chapter for a full design.']]]);
+N('bp','wt',[
+ ['What happens',['Someone configured <code>neighbor 10.255.0.2 weight 500</code> on R1.','Weight is step 1 — LP 150 on path A is never looked at. R1 uses path B again.','R2 is not affected: weight is local to R1 and never advertised.']],
+ ['Why this is a trap',['LP says "the AS prefers A", weight on one router says "this router prefers B" — the network now disagrees with itself.','Troubleshooting tip: when one router ignores Local Preference, look for weight first.']],
+ ['Check it',['<code>show ip bgp 198.51.100.0</code> shows "weight 500" on the chosen path.','<code>show run | section router bgp</code> → look for <code>weight</code> lines.']]]);
+
+/* ===== Weight ===== */
+N('wt','def',[
+ ['What happens',['Both ISPs send a default route. Weight 0, LP 100, path length 1, origin i — all equal; MED is not compared (different ASes); both eBGP.','Step 9: the <b>oldest</b> eBGP path wins — whichever session came up first. After a reload or flap it can be the other ISP.','For the partner prefix, ISP-B’s path is 2 ASes vs 3 via ISP-A → step 4 sends partner traffic over the small 200 Mb link.']],
+ ['Why it is a problem',['Outbound path is not deterministic — it changes after every reboot.','Traffic to an important partner rides the smaller link just because it is "shorter" in AS hops.']],
+ ['Check it',['<code>show ip bgp 0.0.0.0</code> → "best #1" and the reason is not shown — compare attributes yourself.','<code>show ip bgp summary</code> → Up/Down column shows which session is older.']]]);
+N('wt','wt',[
+ ['What changes',['<code>neighbor 192.0.2.1 weight 200</code>: every route from ISP-A gets weight 200.','Step 1 — nothing else is compared. All traffic, including partner traffic, uses ISP-A.']],
+ ['Why weight here',['One router with two uplinks: weight is simple, deterministic and only affects this router.','No other router needs to agree, so LP is not required.']],
+ ['Check it',['<code>show ip bgp</code> → Weight column 200 on ISP-A paths.','After changing: <code>clear ip bgp 192.0.2.1 soft in</code>.']],
+ ['Expert notes',['Weight is Cisco-specific (also some other vendors). Not in the RFC.','Locally originated routes get 32768 — higher than anything you normally set.']]]);
+N('wt','pre',[
+ ['What changes',['Inbound route-map on ISP-B: match prefix-list PARTNER → <code>set weight 300</code>; permit 20 lets everything else through unchanged.','Partner prefix: 300 (B) beats 200 (A). Everything else: 200 (A) beats 0 (B).']],
+ ['Why',['Per-prefix exceptions are where real designs live: "everything via primary, except this SaaS / partner / cloud".','A <code>set weight</code> in a route-map overrides <code>neighbor weight</code>.']],
+ ['Expert notes',['Needs the ISP to send that prefix (partial or full table) — you cannot steer per destination with only a default route.','Forget <code>permit 20</code> and every other ISP-B route is denied (implicit deny).']]]);
+N('wt','down',[
+ ['What happens',['ISP-A session drops → all its paths (weight 200) are removed.','ISP-B paths are now the only ones → installed immediately. Partner traffic already used B.','Detection speed: link down = instant; ISP dead behind a switch = hold timer (180 s) unless BFD.']],
+ ['Expert notes',['Weight never "pins" traffic: it only ranks paths that exist.','When ISP-A returns, its routes come back with weight 200 and traffic moves back — plan for that flap.']]]);
+
+/* ===== Local Preference ===== */
+N('lp','def',[
+ ['What happens',['Both edges receive a default from their own ISP. Everything is LP 100, path length 1.','EDGE-ATL and EDGE-DAL each prefer their own path (step 7, eBGP over iBGP).','CORE-ATL has two iBGP paths → step 8, lowest IGP metric to the next hop → EDGE-ATL (closer).','Result: Atlanta users exit via ISP-A, Dallas servers via ISP-B.']],
+ ['Why it may be wrong',['Business rule: all internet must pass the Atlanta firewall / proxy. "Closest exit" breaks that rule.','Without policy, exit choice depends on topology and timing, not intent.']],
+ ['Check it',['<code>show ip bgp 0.0.0.0</code> on each router — compare which path has <code>&gt;</code>.','CORE: "metric N" on each iBGP path is the IGP cost used at step 8.']]]);
+N('lp','lp',[
+ ['What changes',['EDGE-ATL sets LP 200 inbound on everything from ISP-A.','EDGE-DAL now has two paths: own (LP 100) and ATL’s via iBGP (LP 200). Step 2: 200 wins.','EDGE-DAL stops advertising its own default over iBGP — only the best path is advertised.','Dallas servers cross the WAN and exit via ISP-A.']],
+ ['Why LP',['Set in one place, honoured by every router in the AS.','Beats AS_PATH, MED and eBGP-vs-iBGP — the standard outbound lever.']],
+ ['Expert notes',['EDGE-DAL keeps its own path as backup (<code>*</code> without <code>&gt;</code>) — instant failover.','Make sure WAN bandwidth can carry Dallas’s internet traffic.']]]);
+N('lp','saas',[
+ ['What changes',['EDGE-DAL sets LP 300 only on <code>198.51.100.0/24</code> (the CRM SaaS) from ISP-B.','For that one prefix: 300 &gt; 200 → everyone uses ISP-B. Everything else still LP 200 via ISP-A.']],
+ ['Why',['Longest-match routing + per-prefix LP = precise steering without touching the default.','Typical use: SaaS, voice, partner networks that are closer via the other provider.']],
+ ['Expert notes',['ISP-B must send that prefix (partial routes / customer routes). A default alone cannot be split.','The firewall policy must allow SaaS traffic to leave Dallas.']]]);
+N('lp','down',[
+ ['What happens',['ISP-A fails → the LP 200 default disappears.','Only ISP-B’s paths (LP 100) remain → every router switches to them automatically.','When ISP-A returns, LP 200 wins again and traffic moves back.']],
+ ['Expert notes',['LP is a preference, not a pin.','Speed depends on detection: BFD on the eBGP session gives sub-second failover.']]]);
+
+/* ===== AS_PATH prepend ===== */
+N('asp','none',[
+ ['What happens',['Both ISPs receive <code>203.0.113.0/24</code> with path <code>64500</code>. The internet sees two equal-length paths.','Each remote network picks with its own rules (LP, closest exit) → inbound traffic splits roughly 50/50.','Outbound from you may use one ISP while replies arrive on the other — stateful firewalls dislike that.']],
+ ['Why you cannot "set" inbound',['You only control what you announce. Other networks run their own best-path selection.','Your levers: longer path (prepend), ISP communities, more-specific prefixes, MED (same ISP only).']]]);
+N('asp','prep',[
+ ['What changes',['EDGE sends ISP-B <code>64500 64500 64500 64500</code>. Most of the internet now sees the ISP-B path as longer and uses ISP-A.','ISP-B’s own customers still arrive via ISP-B.']],
+ ['Why ISP-B ignores the prepend',['ISPs give <b>customer</b> routes a higher LP than routes learned from peers (customers pay; peers don’t).','LP (step 2) is checked before AS_PATH length (step 4), so a longer path from a customer still wins inside ISP-B.']],
+ ['Check it',['Public looking glass / route server: confirm the prepended path.','<code>show ip bgp neighbors 192.0.2.5 advertised-routes</code> does <b>not</b> show the prepend (applied after).']],
+ ['Expert notes',['1–3 prepends are usually enough; beyond that little changes and some networks filter long paths.','Only prepend your own AS.']]]);
+N('asp','comm',[
+ ['What changes',['EDGE also sends ISP-B’s backup community (example <code>64502:70</code>). ISP-B’s policy sets LP 70 on our route — below its peer routes (100).','Inside ISP-B the path via ISP-A now wins → even ISP-B customers go via the peering link to ISP-A.']],
+ ['Why communities are stronger',['They change LP inside the ISP — the step that beat the prepend.','Every ISP publishes its own list (IRR / website). Values differ per provider.']],
+ ['Expert notes',['Needs <code>neighbor 192.0.2.5 send-community</code>.','Combine: prepend for the rest of the internet + community for the ISP itself.']]]);
+N('asp','down',[
+ ['What happens',['ISP-A session drops → ISP-A withdraws our prefix to its peers.','The only path left is via ISP-B (prepended) → the whole internet uses it.','Global convergence typically takes seconds to a few minutes.']],
+ ['Expert notes',['Prepending never blocks traffic — it only makes a path less attractive.','Watch for route-flap damping at some networks if your link flaps repeatedly.']]]);
+
+/* ===== MED ===== */
+N('med','none',[
+ ['What happens',['ISP-A learns both /25s at both PEs with equal attributes.','ISPs use hot-potato routing: hand traffic to the customer at the nearest exit to save their own backbone.','Users enter in Chicago → traffic for NYC servers is pushed onto <b>your</b> WAN via EDGE-CHI.']],
+ ['Why it matters',['Your WAN carries traffic the ISP could have carried.','Extra latency for NYC users and a WAN link that may be smaller than the ISP backbone.']]]);
+N('med','med',[
+ ['What changes',['Each edge sends MED 10 for its local /25 and MED 50 for the other site’s /25.','ISP-A compares MED (step 6) — allowed because both paths come from the same neighbour AS (64500).','NYC /25 traffic now crosses ISP-A’s backbone to the NYC link.']],
+ ['Rules',['Lower MED wins. Default 0 (missing MED = 0 on Cisco unless <code>bgp bestpath med missing-as-worst</code>).','Only compared between paths from the same neighbour AS (unless <code>bgp always-compare-med</code>).','Non-transitive: ISP-A does not pass your MED to its peers.']],
+ ['Expert notes',['The ISP’s LP policy can override MED — ask whether they honour it.','<code>bgp deterministic-med</code> groups paths per neighbour AS for consistent results.']]]);
+N('med','down',[
+ ['What happens',['NYC link fails → the MED 10 path for NYC /25 disappears.','ISP-A uses the MED 50 path via Chicago; traffic crosses your WAN to NYC.','No change needed — both /25s were announced at both sites.']],
+ ['Expert notes',['If each site announced only its own /25, the failure would make NYC unreachable — MED + full announcements give both precision and redundancy.']]]);
+
+/* ===== Origin ===== */
+N('org','bad',[
+ ['What happens',['EDGE-1 announces with <code>network</code> → origin <b>i</b>. EDGE-2 uses <code>redistribute static</code> → origin <b>?</b>.','At ISP-A: weight, LP, AS_PATH equal → step 5: i beats ? → traffic enters via EDGE-1’s 1 Gb link, not the 10 Gb primary.']],
+ ['Why people miss it',['Origin is the last character on each line of <code>show ip bgp</code> — easy to overlook.','The two configs look "the same", but the method of injecting the route differs.']],
+ ['Check it',['<code>show ip bgp 203.0.113.0</code> → "Origin IGP" vs "Origin incomplete".']]]);
+N('org','fix',[
+ ['What changes',['EDGE-2 uses a <code>network</code> statement (or <code>set origin igp</code> on the redistribution route-map) → both i.','Origin ties → step 6, MED: EDGE-2 sends 10, EDGE-1 sends 50 → ISP-A prefers EDGE-2.']],
+ ['Expert notes',['Use network statements for prefixes you announce externally — predictable origin, no accidental redistribution.','<code>redistribute</code> without a route-map can leak every static route to the internet.']]]);
+N('org','r2down',[
+ ['What happens',['EDGE-2 fails → only EDGE-1’s path exists; origin and MED are irrelevant with one path.','Traffic arrives via EDGE-1 (1 Gb) — size it for the full load or accept degraded service.']],
+ ['Expert notes',['When EDGE-2 returns, its MED 10 path wins again and traffic moves back — expect a short reconvergence.','Monitor both sessions: a silent primary failure shows up only as a full backup link.']]]);
+
+/* ===== Communities ===== */
+N('com','normal',[
+ ['What happens',['Both routers announce <code>203.0.113.0/24</code> without communities.','The internet picks either ISP → inbound arrives on both links.']],
+ ['Communities in one line',['A 32-bit tag (<code>AS:value</code>) attached to a route. It does nothing by itself — a receiving router’s policy acts on it.']]]);
+N('com','backup',[
+ ['What changes',['R2 sends ISP-B <code>64502:80</code>. ISP-B’s policy: routes with this tag get LP 80 (below its peer routes).','ISP-B and its customers now reach us via ISP-A → inbound only on ISP-A.']],
+ ['Why better than prepend',['It changes LP inside ISP-B — prepending cannot beat ISP-B’s customer preference.']],
+ ['Expert notes',['<code>neighbor … send-community</code> is required — Cisco does not send communities by default.','<code>set community</code> replaces existing tags; add <code>additive</code> to keep them.']]]);
+N('com','ddos',[
+ ['What happens',['A volumetric attack on <code>203.0.113.50</code> fills the 1 Gb link.','Your firewall may drop the packets, but the link is already full — every service behind it suffers.']],
+ ['Why on-prem filtering is not enough',['Bandwidth is consumed before the packets reach anything you control.','The traffic must be stopped upstream — at the ISP.']]]);
+N('com','rtbh',[
+ ['What changes',['R1 announces <code>203.0.113.50/32</code> tagged <code>64501:666 no-export</code> (trigger: a static to Null0 with tag 666, redistributed through a route-map).','ISP-A routes that /32 to Null0 at its edge → attack traffic is dropped before your link.','The attacked IP becomes unreachable, but everything else works again.']],
+ ['Expert notes',['ISPs accept /32s from you only with their blackhole community — and only within your registered prefixes.','RFC 7999 defines the well-known BLACKHOLE community 65535:666; many ISPs also have their own.','Remove the trigger static when the attack ends. Consider a scrubbing service for attacks you must survive, not just stop.']]]);
+
+/* ===== Origin of the rest in notes2/notes3 ===== */
+
+/* ===== Two edge routers, active / standby ===== */
+N('dual','normal',[
+ ['What happens — outbound',['Users → core → HSRP virtual gateway <code>10.0.0.1</code>, owned by R1 (priority 110).','R1 sets LP 200 on ISP-A routes; R2 sets LP 50 on ISP-B routes.','R2 learns R1’s LP 200 path over iBGP and prefers it → even traffic that lands on R2 goes to R1 → ISP-A.']],
+ ['What happens — inbound',['R1 announces <code>203.0.113.0/24</code> to ISP-A as <code>64500</code>; R2 announces it to ISP-B as <code>64500 64500 64500 64500</code>.','The internet sees ISP-A as shorter → return traffic arrives on ISP-A. Symmetric path → firewall happy.']],
+ ['Check it',['R2: <code>show ip bgp 0.0.0.0</code> → best <code>*&gt;i</code> via 10.255.255.1 LP 200; own path <code>*</code> LP 50 kept as backup.','R1: <code>show standby brief</code> → Active.','Outside: looking glass shows the prepended path via ISP-B.']],
+ ['Expert notes',['Outbound and inbound are controlled with different tools — LP for out, prepend/communities for in. Always configure both.','HSRP and BGP are independent: HSRP picks the first-hop router, BGP picks the exit.']]]);
+N('dual','ispa',[
+ ['What happens',['R1’s ISP-A session drops → its LP 200 routes vanish.','R1 now uses R2’s LP 50 path via iBGP (next-hop-self makes it reachable).','HSRP does not move (R1 is still alive): users → R1 → iBGP link → R2 → ISP-B.','Inbound: ISP-A withdraws our prefix; only the prepended path via ISP-B remains.']],
+ ['Why traffic hairpins',['HSRP knows nothing about BGP. Without tracking, the gateway stays on R1 and traffic crosses the R1–R2 link.','Fix (optional): <code>standby 10 track</code> an object on the ISP-A interface or default route → R2 becomes active.']],
+ ['Expert notes',['Size the R1–R2 link for full internet load.','BFD on the eBGP session turns a 180 s hold-timer failover into under a second.']]]);
+N('dual','r1',[
+ ['What happens',['R1 dies → HSRP hello timeout (default 10 s hold) → R2 becomes active for <code>10.0.0.1</code>.','R2’s BGP: R1’s LP 200 path is gone (iBGP session down) → its own LP 50 path becomes best.','Inbound: ISP-A notices the session is down (link down = fast; otherwise hold timer) and withdraws our prefix.']],
+ ['Expert notes',['Tune HSRP to sub-second (<code>standby 10 timers msec 250 msec 750</code>) only if your platform supports it comfortably.','Pre-emption (<code>standby 10 preempt</code>) brings the gateway back to R1 when it returns — add a delay so BGP converges first: <code>preempt delay minimum 60</code>.']]]);
+N('dual','nocfg',[
+ ['What happens',['No LP, no prepend. Each router prefers its own ISP (eBGP over iBGP).','Users always leave via R1 (HSRP active) → ISP-A.','Inbound: the internet sees two equal paths → many networks return traffic via ISP-B → R2.']],
+ ['Why it breaks things',['Asymmetric routing: out via R1/ISP-A, back via ISP-B/R2.','Stateful firewall or NAT on the edge drops the return packets (no session) → "some websites work, some don’t".']],
+ ['Expert notes',['When users report intermittent issues after an ISP change, check symmetry first: capture on both edges and compare.']]]);
+
+/* ===== One router, two ISPs ===== */
+N('one','normal',[
+ ['What happens',['ISP-A default gets LP 200; ISP-B default LP 100 → outbound via ISP-A.','Our /24 goes to ISP-B prepended ×3 → inbound via ISP-A.','Each ISP session accepts only <code>0.0.0.0/0</code> and sends only our /24 (prefix-lists in and out).']],
+ ['Design checklist',['Inbound filter: default only (or a trusted partial table).','Outbound filter: our prefix only — never become transit between your two ISPs.','<code>maximum-prefix</code> on both sessions; BFD on both links; Null0 static for the /24.']],
+ ['Expert notes',['One router → weight would work too; LP keeps the config ready for a second router later.']]]);
+N('one','adown',[
+ ['What happens',['BFD misses 3 hellos (~900 ms) → BGP session to ISP-A drops.','LP 200 default removed → ISP-B default installed. ISP-A withdraws our prefix → inbound via ISP-B.']],
+ ['Check it',['Log: <code>%BGP-5-ADJCHANGE: neighbor 192.0.2.1 Down BFD adjacency down</code>.','<code>show ip route 0.0.0.0</code> → via 192.0.2.5.']]]);
+N('one','bdown',[
+ ['What happens',['Nothing changes for traffic — ISP-B was standby.','You silently lost your backup.']],
+ ['Expert notes',['Alert on <b>every</b> BGP neighbour state change (syslog / SNMP trap <code>bgpBackwardTransition</code>).','Test failover regularly — a backup that has not been tested is a hope, not a backup.']]]);
+N('one','rdown',[
+ ['What happens',['The router is the single point of failure: both sessions drop, the site is offline.','The /24 is withdrawn from both ISPs.']],
+ ['Expert notes',['If the business needs it, add a second router with iBGP and HSRP — see the two-edge-router design.','Cheaper middle ground: keep a cold spare and a stored config.']]]);
+
+/* ===== Active / active ===== */
+N('aa','normal',[
+ ['What happens — outbound',['VLAN 20’s gateway (HSRP 20) is active on R1, VLAN 30’s (HSRP 30) on R2.','Each router prefers its own ISP (equal LP → eBGP over iBGP).','So VLAN 20 leaves via ISP-A, VLAN 30 via ISP-B.']],
+ ['What happens — inbound',['R1 announces /24 + .0/25 to ISP-A; R2 announces /24 + .128/25 to ISP-B.','Longest match beats every BGP attribute → .0/25 arrives on ISP-A, .128/25 on ISP-B.','The /24 is announced to both as a safety net.']],
+ ['Expert notes',['On the real internet prefixes longer than /24 are filtered — split a /23 into two /24s instead.','Keep NAT pools per ISP so return traffic follows the same path.']]]);
+N('aa','adown',[
+ ['What happens',['R1 loses ISP-A → uses R2’s default over iBGP. HSRP 20 stays on R1 unless tracked → VLAN 20 hairpins R1 → R2 → ISP-B.','.0/25 is withdrawn; the /24 via ISP-B covers it → all inbound arrives on ISP-B.']],
+ ['Expert notes',['Track the default route or ISP interface in HSRP so the gateway moves too.','Each link must carry 100% of traffic during a failure.']]]);
+N('aa','r2down',[
+ ['What happens',['HSRP 30 moves to R1 → VLAN 30 leaves via ISP-A.','.128/25 disappears; the /24 via ISP-A carries everything back in.']],
+ ['Expert notes',['Test both failure directions — splitting traffic doubles the number of scenarios to verify.']]]);
+
+/* ===== eBGP to a carrier ===== */
+N('car','st',[
+ ['What happens',['Static default to <code>192.0.2.1</code> (AD 1) + floating static to LTE (AD 250).','Works as long as a failure takes your interface down.']],
+ ['When static is fine',['One provider, provider-assigned IPs, direct fibre/copper, no backup to switch to.']]]);
+N('car','stf',[
+ ['What happens',['The ISP router dies, but the media converter / switch keeps your interface up/up.','The static route stays (it only checks the interface) → traffic is sent to a dead next hop. The LTE floating static never takes over.']],
+ ['Fixes without BGP',['IP SLA + track on the static: ping something <b>beyond</b> the PE (e.g. a public resolver) so ISP core failures are detected too.']],
+ ['Expert notes',['Layer-2 hand-offs (Metro-E, many fibre services) are exactly where "interface up" lies to you.']]]);
+N('car','bgp',[
+ ['What happens',['ISP sends <code>0.0.0.0/0</code> over eBGP. The default exists only while the session is up.','BFD (300 ms × 3) checks the path continuously, independent of link state.']],
+ ['Why BGP here',['Failure detection, automatic failover, and the ability to announce your own prefix — with one protocol.']],
+ ['Expert notes',['No BFD from the ISP? Use <code>timers 10 30</code> (keepalive 10 s, hold 30 s).','Accept only the default; deny everything outbound if you have nothing to announce.']]]);
+N('car','bgpf',[
+ ['What happens',['BFD misses 3 packets → BGP session down → BGP default removed → floating static via LTE (AD 250) installed.','Users notice a short pause, then traffic continues via LTE (with NAT on the LTE router).']],
+ ['Check it',['<code>show ip route 0.0.0.0</code> → "Known via static, distance 250".','Logs: BFD session destroyed, then BGP ADJCHANGE Down.']]]);
+
+/* ===== MPLS L3VPN ===== */
+N('mp','loop',[
+ ['What happens',['All sites use AS 64500. BR2 receives BR1’s route as <code>64520 64500</code>.','eBGP loop prevention: BR2 sees its own AS in the path → drops it.','Every site only knows its own LAN. Sessions up, routes received… and denied.']],
+ ['How to spot it',['<code>show ip bgp neighbors &lt;PE&gt; | include loop</code> → "AS_PATH loop" counter increasing.','PfxRcd may be 0 or low; the provider says "we are sending them".']]]);
+N('mp','asov',[
+ ['What changes',['Provider configures <code>as-override</code> on its PEs: 64500 in the path is replaced by 64520.','BR2 now sees <code>64520 64520</code> → no own AS → accepted.']],
+ ['Expert notes',['Customer-side alternative: <code>neighbor &lt;PE&gt; allowas-in 1</code> on each CE.','For dual-homed sites, ask for <b>Site of Origin</b> (SoO) so a site never re-learns its own routes through the provider.']]]);
+N('mp','uniq',[
+ ['What changes',['Each site has its own private AS: HQ 64600, BR1 64601, BR2 64602.','No loop issue, no provider tricks. Paths are self-documenting: <code>64520 64602</code> = "from Branch 2".']],
+ ['Expert notes',['Preferred for new designs. Private ASNs: 64512–65534 (16-bit) and 4200000000–4294967294 (32-bit).']]]);
+N('mp','hqdown',[
+ ['What happens',['HQ withdraws its default → branches lose internet but keep branch-to-branch connectivity.','If HQ used unconditional <code>default-originate</code> and only its internet died, branches would keep sending traffic to HQ → black hole.']],
+ ['Expert notes',['Make HQ’s default conditional (see '+lk('condef','conditional default')+') or give branches local internet breakout as backup.']]]);
+
+/* ===== Cloud ===== */
+N('cl','nopol',[
+ ['What happens',['Both routers announce <code>10.20.0.0/16</code> to AWS with identical attributes.','On-prem: each router uses its own DX link (eBGP over iBGP).','AWS: two equal paths → may load-share (ECMP) → replies can return on either link.']],
+ ['Why it matters',['Routers don’t care about asymmetry; stateful firewalls on-prem do.','Troubleshooting becomes harder: a flow can use DX1 one way and DX2 back.']]]);
+N('cl','pol',[
+ ['What changes',['Outbound (on-prem → AWS): DC-R1 sets LP 200 on routes from AWS → whole AS prefers DX1.','Inbound (AWS → on-prem): DC-R1 tags our prefix <code>7224:7300</code> (high), DC-R2 <code>7224:7100</code> (low) → AWS prefers DX1.']],
+ ['Plain-language AWS terms',['DX = the physical circuit; VIF = one VLAN + one BGP session on it; VGW/TGW/DX gateway = the AWS router you peer with.','AWS honours these local-preference communities before AS_PATH length — prepending alone may not be enough.']],
+ ['Expert notes',['Azure: prepend on the secondary. Google: MED (route priority). Each cloud has its own lever.','Announce summaries — the per-session route limit takes the session down when exceeded.']]]);
+N('cl','dx1',[
+ ['What happens',['BFD detects the failure (AWS default 300 ms × 3) → session down.','On-prem: DC-R1 uses DC-R2’s path via iBGP. AWS: only DX2 is left.']],
+ ['Expert notes',['Use the provider’s failover test feature before go-live.','Two DX connections at different locations — one building outage should not take both.']]]);
+
+/* ===== Route reflectors ===== */
+N('rr','hub',[
+ ['What happens',['Every router peers only with CORE-1 and CORE-2, as plain iBGP.','EDGE-1 sends its ISP-A route to both cores. The cores learned it over iBGP → split-horizon → they keep it to themselves.','CAMPUS, DC and EDGE-2 never learn ISP-A routes.']],
+ ['How to spot it',['Cores: route present and best. Clients: route missing. All sessions Established.','<code>show ip bgp neighbors &lt;client&gt; advertised-routes</code> on a core → the route is absent: not a filter, the iBGP rule.']]]);
+N('rr','mesh',[
+ ['What happens',['Every router peers with every other router: 6 routers → 15 sessions.','EDGE-1 sends its route directly to everyone → everyone learns it.']],
+ ['Why it does not scale',['n×(n−1)/2 sessions: 20 routers = 190, 50 routers = 1225.','Adding one router means touching every other router’s config.']]]);
+N('rr','rr',[
+ ['What changes',['CORE-1/2 configured with <code>neighbor … route-reflector-client</code> for the other routers.','A reflector may pass a client’s route to its other clients (and to non-clients).','Each client needs only 2 sessions (one per RR). Clients need no special config.']],
+ ['Loop protection',['ORIGINATOR_ID = router ID of the router that injected the route into the AS.','CLUSTER_LIST = cluster IDs of reflectors the route passed. A router drops routes carrying its own router ID or cluster ID.']],
+ ['Expert notes',['Reflection does not change the next hop → edges still need next-hop-self.','The RR sends only its own best path; clients may not see the optimal exit for them. Fixes: RRs placed well, or BGP add-path.']]]);
+N('rr','rrdown',[
+ ['What happens',['CORE-1 fails → its sessions drop. Clients still peer with CORE-2 → routes still arrive.','Data plane unaffected if the RR was not in the forwarding path.']],
+ ['Expert notes',['Same cluster-id on both RRs: less memory, but a client’s route reflected by one RR is dropped by the other (cluster list loop check) — fine when every client peers with both.','Unique cluster-ids: more paths in memory, more resilience to partial failures.']]]);
+
+/* ===== Conditional default ===== */
+N('cd','normal',[
+ ['What happens',['EDGE-1 and EDGE-2 each send the firewall cluster (AS 64550) only a default route with <code>default-originate</code>.','The firewall prefers EDGE-1 (weight / LP on its side) → traffic exits via ISP-A.']],
+ ['Why default-originate',['The firewall needs one route, not a full table. The edge decides how to deliver it.']]]);
+N('cd','bad',[
+ ['What happens',['ISP-A fails. Plain <code>default-originate</code> keeps sending 0.0.0.0/0 regardless.','The firewall still prefers EDGE-1 → EDGE-1 has no route out → <b>black hole</b>.']],
+ ['Why',['An unconditional default is a promise "I can deliver everything" that is no longer true.','EDGE-1 and EDGE-2 have no iBGP between them here, so EDGE-1 cannot hand the traffic over.']]]);
+N('cd','good',[
+ ['What changes',['<code>default-originate route-map ISPA-ALIVE</code>: the default is sent only while a route matching the route-map is in EDGE-1’s routing table (here ISP-A’s <code>198.51.100.0/24</code>).','ISP-A fails → that route disappears → EDGE-1 withdraws the default → the firewall uses EDGE-2.']],
+ ['Choosing the trigger',['A prefix that only exists when the upstream works (ISP’s own block, ISP default).','Not your own Null0 static, not the link subnet — they survive ISP failures.']],
+ ['Expert notes',['<code>advertise-map … exist-map / non-exist-map</code> does the same for any prefix; it is checked on a timer (about 60 s by default), so it is slower.']]]);
+
+/* ===== IPsec VPN backup ===== */
+N('vpn','asym',[
+ ['What happens',['Branch: LP 200 on MPLS routes → branch-to-HQ traffic uses MPLS.','HQ sees the branch prefix twice: via MPLS <code>64520 64601</code> and via the tunnel <code>64601</code> (eBGP straight to VPN-HQ).','HQ has no policy → shorter AS_PATH wins → replies go back over the tunnel.']],
+ ['Why it breaks',['Out via MPLS, back via IPsec → firewalls drop the replies (no matching session); NAT and QoS break too.','Each router chooses independently — the return path is HQ’s decision, not the branch’s.']]]);
+N('vpn','sym',[
+ ['What changes',['VPN-HQ sets LP 50 inbound on everything from the tunnel → shared over iBGP with CE-HQ → all of HQ prefers MPLS.','Branch also prepends towards the tunnel (belt and braces).','Both directions use MPLS; the tunnel stays up as a hot standby.']],
+ ['Expert notes',['Rule: every router that can choose between paths needs a reason to prefer the primary.','Pin the tunnel destination with a static via the internet so the tunnel never routes over itself.']]]);
+N('vpn','down',[
+ ['What happens',['Branch’s MPLS session drops → provider withdraws the branch prefix.','Only the tunnel paths remain on both sides → both directions move to IPsec.','Detection: BFD or <code>timers 10 30</code> over the tunnel; default timers take up to 180 s.']],
+ ['Expert notes',['Clamp MSS (<code>ip tcp adjust-mss 1360</code>) and set <code>ip mtu 1400</code> on the tunnel or large transfers stall.']]]);
+
+/* ===== Securing BGP ===== */
+N('sec','normal',[
+ ['What happens',['We announce <code>203.0.113.0/24</code> with origin AS 64500 and have a matching <b>ROA</b> (max length /24) at our RIR.','Networks that validate (ROV) mark our route <b>Valid</b>.']],
+ ['RPKI in plain words',['ROA = a signed statement: "this prefix, up to this length, may be originated by this AS".','Validators download ROAs and feed routers over the RTR protocol.','States: Valid, Invalid (wrong AS or too specific), NotFound (no ROA).']]]);
+N('sec','hijack',[
+ ['What happens',['AS 64511 announces <code>203.0.113.0/25</code> — more specific than our /24.','Longest match wins in every router that accepts it → half our traffic goes to the hijacker.']],
+ ['Why your BGP settings cannot help',['No attribute (LP, prepend, MED) beats a more-specific prefix. Defence must happen in <b>other</b> networks.','Short-term counter: announce the two /25s yourself (if your ROA allows it) to compete.']]]);
+N('sec','rov',[
+ ['What changes',['The transit provider validates routes: the /25 from AS 64511 is Invalid (wrong origin and longer than max-length) → dropped.','Our /24 is the only path → traffic stays with us.']],
+ ['Expert notes',['Keep ROA max-length equal to what you announce — a loose max-length makes more-specific hijacks look Valid.','Ask your providers whether they drop Invalids. RPKI only protects you where others validate.']]]);
+N('sec','leak',[
+ ['What happens',['A mistake on EDGE (redistribution, missing outbound filter) announces thousands of prefixes to ISP-A.','ISP-A’s <code>maximum-prefix</code> for our session trips → NOTIFICATION 6/1 → session down. The internet is protected; we are offline.']],
+ ['Expert notes',['The real fix is your outbound prefix-list: only your own block, always.','Use <code>maximum-prefix … restart N</code> on your side for inbound sessions so a spike does not need manual clearing.']]]);
+
+/* ===== Troubleshooting ===== */
+N('ts','idle',[
+ ['What it means',['BGP is not trying, or is backing off after errors.']],
+ ['Usual causes',['<code>neighbor … shutdown</code> → shown as "Idle (Admin)".','No route to the neighbour address; interface down.','<code>update-source</code> interface has no address.','Max-prefix tripped without restart → "Idle (PfxCt)".']],
+ ['First commands',['<code>show ip bgp summary</code> · <code>show ip route &lt;neighbour&gt;</code> · <code>show ip bgp neighbors &lt;n&gt; | include state|reset</code>.']]]);
+N('ts','active',[
+ ['What it means',['BGP wants to connect, but TCP to port 179 never completes.']],
+ ['Usual causes',['Wrong neighbour IP or remote side not configured.','ACL / firewall dropping TCP 179 (either side can open the session — allow both directions).','Wrong source address: loopback peering without <code>update-source</code>, or eBGP to a loopback without <code>ebgp-multihop</code>.','MD5 mismatch (SYN dropped, log "Invalid MD5 digest"); GTSM on one side only.']],
+ ['First commands',['<code>telnet &lt;neighbour&gt; 179 /source-interface …</code> from the same source the session uses.','<code>show tcp brief | include 179</code> and the log for TCP-6-BADAUTH.']]]);
+N('ts','notif',[
+ ['What it means',['TCP works, but a message is rejected and a NOTIFICATION closes the session. The code tells you why.']],
+ ['Codes to know',['2/2 bad peer AS (remote-as mismatch) · 2/3 bad router ID · 4/0 hold timer expired · 6/1 maximum prefixes · 6/2 admin shutdown · 6/4 admin reset · 6/5 connection rejected.']],
+ ['First commands',['Logs: <code>%BGP-3-NOTIFICATION</code> lines.','<code>show ip bgp neighbors &lt;n&gt; | include Last reset</code>.','4/0 repeating: check MTU (<code>ping … size 1500 df-bit</code>), packet loss, CPU.']]]);
+N('ts','norts',[
+ ['What it means',['Established, but no prefixes received — or the other side receives none from you.']],
+ ['Inbound causes',['ISP not sending (ask for their advertised-routes).','Your inbound route-map / prefix-list denies everything — remember the implicit deny at the end.','Address-family not activated for the neighbour.']],
+ ['Outbound causes',['<code>network</code> statement without an exact match in the routing table.','Outbound filter too strict; iBGP split-horizon.']],
+ ['First commands',['<code>received-routes</code> (needs soft-reconfiguration inbound) vs <code>routes</code> → shows exactly what your policy removed.','<code>show route-map NAME</code> → match counters per sequence.']]]);
+N('ts','notbest',[
+ ['What it means',['The route is in the BGP table but not used: no <code>&gt;</code>, or "RIB-failure".']],
+ ['Usual causes',['Next hop inaccessible (missing next-hop-self).','A better path wins: weight, LP, shorter AS_PATH.','RIB-failure: another protocol with lower AD (static 1, OSPF 110 beats iBGP 200).']],
+ ['First commands',['<code>show ip bgp &lt;prefix&gt;</code> — read every line of every path.','<code>show ip bgp rib-failure</code> · <code>show ip route &lt;prefix&gt;</code> · <code>show ip route &lt;next hop&gt;</code>.']]]);
+
 
 /* ---------------- render ---------------- */
 const PAGES={basics,bestpath,dualedge,localpref,weight:pgWeight,aspath:pgAspath,med:pgMed,origin:pgOrigin,community:pgCommunity,nexthop:pgNexthop,oneedge:pgOneedge,actact:pgActact,carrier:pgCarrier,mpls:pgMpls,cloud:pgCloud,rr:pgRr,condef:pgCondef,vpnbk:pgVpnbk,secure:pgSecure,trouble:pgTrouble,designer:pgDesigner};
