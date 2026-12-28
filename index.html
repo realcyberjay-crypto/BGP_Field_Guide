@@ -480,6 +480,8 @@ h1.pt{font-size:30px;margin:8px 0 10px;letter-spacing:-.02em}
 .lg.dash{background:none!important;border-top:3px dashed;height:0}
 .tpanel{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--panel2) 60%,transparent);animation:tnin .3s both}.tph{display:flex;align-items:center;gap:10px;margin-bottom:6px}.tph b{font-size:15px}.tph .note{flex:1}.xbtn{min-height:28px;padding:0 10px;border-radius:999px}
 pre.mini{margin:6px 0 0;padding:12px 14px;border-radius:10px;background:light-dark(#0f172a,#0b1220);color:#e2e8f0;font:12.3px/1.5 var(--mono);overflow:auto;white-space:pre}
+.tnh{margin:0 0 8px;font-size:15.5px}.tnotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 22px}
+.tns h4{margin:6px 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}.tns ul{margin:0;padding-left:18px}.tns li{margin:3px 0;line-height:1.5;font-size:14.5px}.tns li code{font-size:12.5px}
 .foot{margin:40px 0 20px;color:var(--mute);font-size:13px;text-align:center}
 </style>
 </head>
@@ -522,7 +524,7 @@ function topoCard(S){if(!TOPO[S.id])TOPO[S.id]={mode:Object.keys(S.modes)[0],sel
   return `<div class="card tcard" id="tc-${S.id}"><div class="thead"><h2>${esc(S.title)}</h2><div class="ttabs" role="tablist">${Object.entries(S.modes).map(([k,m])=>`<button class="ttab" data-tm="${S.id}|${k}" aria-selected="${st.mode===k}">${esc(m.label)}</button>`).join('')}</div></div>
   <div class="tscroll enter" id="tv-${S.id}">${topoSVG(S)}</div>
   <div class="legend">${used.map(c=>`<span><i class="lg" style="background:${FCOL[c]}"></i>${esc(S.flowNames[c]||c)}</span>`).join('')}<span><i class="lg" style="background:var(--accent)"></i>eBGP</span><span><i class="lg dash" style="border-color:var(--violet)"></i>iBGP</span>${S.vpn?'<span><i class="lg dash" style="border-color:var(--amber)"></i>IPsec tunnel</span>':''}<span><i class="lg dash" style="border-color:var(--red)"></i>down</span><span class="note">Click a device to see its BGP table in this situation.</span></div>
-  <div class="verdict" style="margin-top:12px"><p><b>${esc(M.label)}:</b> ${M.note}</p></div>
+  <div class="verdict" style="margin-top:12px">${Array.isArray(M.note)?`<p class="tnh"><b>${esc(M.label)}</b></p><div class="tnotes">${M.note.map(([h,b])=>`<div class="tns"><h4>${h}</h4><ul>${b.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`:`<p><b>${esc(M.label)}:</b> ${M.note}</p>`}</div>
   <div id="tp-${S.id}">${nodePanel(S)}</div></div>`}
 function nodePanel(S){const st=TOPO[S.id];if(!st.sel)return '';const n=S.nodes[st.sel];const h=S.info(st.sel,st.mode);if(!h)return '';return `<div class="tpanel"><div class="tph"><b>${esc(n.t)}</b><span class="note">${esc(S.modes[st.mode].label)}</span><button class="xbtn" data-tclose="${S.id}" aria-label="Close">✕</button></div>${h}</div>`}
 function topoUpdate(id){const S=SPECS[id];const el=$('tc-'+id);if(!el)return;el.outerHTML=topoCard(S);const v=$('tv-'+id);if(v){v.classList.remove('enter');void v.offsetWidth;v.classList.add('enter')}}
@@ -1382,6 +1384,73 @@ Paths: (1 available, best #1, table default)
  mist:['<b>next-hop-self towards the ISP</b> — has no effect on eBGP; it belongs on the iBGP sessions.','<b>Only one edge router</b> configured — the other router\'s routes stay inaccessible.','<b>iBGP peering on loopbacks without the loopbacks in the IGP</b> — the session itself will not come up.','<b>Route reflector</b>: reflected routes keep their next hop; set next-hop-self on the edge clients.','<b>Redistributing BGP into OSPF</b> to "fix" it — dangerous with a full table.'],
  use:[['Edge router → iBGP peers','<code>next-hop-self</code>'],['Reflect with a new next hop','<code>next-hop-self all</code> (RR, IOS-XE)'],['Find the problem','"(inaccessible)" in <code>show ip bgp &lt;prefix&gt;</code>'],['Check reachability','<code>show ip route &lt;next hop&gt;</code>']],
  quiz:[{q:'CORE shows the default route as "192.0.2.1 (inaccessible)". Where do you fix it?',o:['On the ISP','On EDGE: next-hop-self towards CORE','On CORE: next-hop-self towards EDGE'],a:1,x:'The router that learned the route over eBGP must rewrite the next hop when passing it to iBGP peers.'},{q:'Does iBGP change the next hop by default?',o:['Yes','No'],a:1,x:'iBGP keeps the next hop; eBGP sets it to the sender.'}]})}
+
+/* ---------- Next-hop-self: study notes per tab ---------- */
+SPECS.nh.modes.miss.note=[
+ ['What happens, step by step',[
+  'ISP-A sends <code>0.0.0.0/0</code> to EDGE over eBGP. The next hop is ISP-A\'s own interface, <code>192.0.2.1</code>.',
+  'EDGE can use it: <code>192.0.2.1</code> is directly connected, so on EDGE the route is valid and best (<code>*&gt;</code>).',
+  'EDGE passes its best path to CORE over iBGP — <b>without changing the next hop</b>. CORE receives <code>0.0.0.0/0</code>, next hop <code>192.0.2.1</code>.',
+  'CORE does a <b>recursive lookup</b>: "how do I reach 192.0.2.1?" Its routing table has no answer — <code>192.0.2.0/30</code> is not in OSPF.',
+  'Result: the path is marked <b>inaccessible</b>. Not best, not installed in the routing table, not advertised to anyone else.',
+  'Users send traffic to CORE, CORE has no default route, packets are dropped.']],
+ ['Why BGP behaves like this',[
+  'By design (RFC 4271) iBGP keeps the external next hop: inside one AS every router is expected to reach it through the IGP.',
+  'BGP will never use a path whose next hop it cannot resolve — that would send traffic to an unknown gateway.',
+  'eBGP is different: when a router sends a route to another AS it always puts its own address as next hop.']],
+ ['How it looks — and why it fools people',[
+  '<code>show ip bgp summary</code> on CORE: Established, PfxRcd 1. Looks perfect.',
+  '<code>show ip bgp</code>: the line starts with <code>* i</code> — the <code>&gt;</code> (best) is missing. That single character is the clue.',
+  '<code>show ip bgp 0.0.0.0</code>: "192.0.2.1 <b>(inaccessible)</b>" and "no best path".',
+  '<code>show ip route 0.0.0.0</code>: "% Network not in table".',
+  'With a full table it is worse: 900k+ prefixes received, none usable, memory and CPU spent for nothing.']],
+ ['Expert notes',[
+  'Rule: <b>session up ≠ routes usable</b>. Always read the status codes (<code>*</code> valid, <code>&gt;</code> best, <code>i</code> internal, <code>r</code> RIB-failure).',
+  'Ask "can this router resolve the next hop?" before anything else when an iBGP route is not best.',
+  'The same problem appears on every iBGP router behind the edge, not only CORE.',
+  'Interview question: "Why is my iBGP route not best?" — the first answer is next-hop reachability.']]];
+
+SPECS.nh.modes.nhs.note=[
+ ['What changes',[
+  'EDGE gets <code>neighbor 10.255.0.3 next-hop-self</code> in the IPv4 address-family.',
+  'When EDGE advertises to CORE it now writes <b>its own address</b> as next hop: the update-source, Loopback0 <code>10.255.0.1</code>.',
+  'CORE knows <code>10.255.0.1</code> via OSPF → next hop resolved → path valid and best → installed: <code>*&gt;i 0.0.0.0 via 10.255.0.1</code>.']],
+ ['Packet walk (data plane)',[
+  'User → CORE. CORE looks up <code>0.0.0.0/0</code>: next hop <code>10.255.0.1</code>.',
+  'CORE resolves <code>10.255.0.1</code> recursively through OSPF → exit interface towards EDGE.',
+  'EDGE looks up <code>0.0.0.0/0</code>: next hop <code>192.0.2.1</code>, directly connected → out to ISP-A.',
+  'Two lookups on CORE (BGP route, then IGP route) — CEF pre-computes this, there is no performance cost.']],
+ ['Why this is the standard fix',[
+  'Provider link addresses stay out of your IGP.',
+  'Same config on every edge router, for every ISP. When the ISP renumbers its /30 nothing changes inside your network.',
+  'A loopback next hop survives a single internal link failure — the IGP simply finds another way to it.']],
+ ['Rules to remember',[
+  'Configure it on <b>every edge router</b>, on its <b>iBGP</b> sessions (towards all iBGP peers or the route reflectors).',
+  'It does nothing on eBGP sessions — eBGP already sets next hop to self.',
+  'Route reflectors do <b>not</b> change the next hop of reflected routes. IOS-XE <code>next-hop-self all</code> on an RR forces it for reflected iBGP routes too — this pulls the RR into the forwarding path, so use it only on purpose.',
+  'Routes you originate (<code>network</code>) already have the router as next hop.',
+  'Apply without an outage: <code>clear ip bgp 10.255.0.3 soft out</code>.']],
+ ['Prove it',[
+  'CORE: <code>show ip bgp 0.0.0.0</code> → "10.255.0.1 (metric 2) from 10.255.0.1" — <b>metric</b> is the IGP cost to the next hop, used at best-path step 8.',
+  'CORE: <code>show ip cef 0.0.0.0</code> → "recursive via 10.255.0.1".']]];
+
+SPECS.nh.modes.igp.note=[
+ ['What changes',[
+  'No next-hop-self. Instead EDGE puts the ISP link <code>192.0.2.0/30</code> into OSPF as a <b>passive</b> interface (advertised, but no OSPF hellos towards the ISP).',
+  'CORE learns <code>192.0.2.0/30</code> via OSPF → can resolve <code>192.0.2.1</code> → path valid and best.',
+  'CORE\'s BGP table shows next hop <code>192.0.2.1</code> (the ISP), not EDGE.']],
+ ['Advantages',[
+  '<b>Faster reaction to a dead ISP link</b>: when the link goes down, OSPF withdraws <code>192.0.2.0/30</code> straight away. CORE\'s BGP <b>next-hop tracking</b> notices the next hop is gone and drops the path — often before the BGP withdrawal from EDGE arrives.',
+  'Common in service-provider designs, where external links are carried in the IGP (or redistributed as connected routes).']],
+ ['Disadvantages',[
+  'Provider addresses inside your IGP; every new ISP link must be added.',
+  'Forget <code>passive-interface</code> and you send OSPF hellos to the ISP.',
+  'No benefit when the interface stays up but the ISP is dead (layer-2 hand-off) — use BFD on the eBGP session for that.']],
+ ['Expert notes',[
+  'Next-hop tracking is event-driven on IOS-XE; the reaction delay is tuned with <code>bgp nexthop trigger delay</code> (default 5 s).',
+  'With next-hop-self plus BFD on the eBGP session you get fast convergence without putting ISP links in the IGP — the usual enterprise choice.',
+  '<b>Never</b> redistribute BGP into the IGP to "fix" next hops — with a full table it can take the network down.',
+  'Interview question: "Why does iBGP not change the next hop, and name two ways to solve it?" — next-hop-self, or carry the external link in the IGP.']]];
 
 /* ======================= ONE ROUTER, TWO ISPs ======================= */
 SPECS.one={id:'one',title:'One edge router, two providers — click a situation, then a device',W:900,H:640,defSel:'edge',flowNames:{out:'Outbound: users → internet',in:'Inbound: internet → 203.0.113.0/24'},
